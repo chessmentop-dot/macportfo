@@ -51,6 +51,13 @@ public_html/
 
 > **نکته:** در File Manager دکمه **Settings → Show Hidden Files** را بزنید تا فایل `.htaccess` را ببینید. این فایل حتماً باید آپلود شده باشد.
 
+> **نکته (دو دامنه یا نصب در زیرپوشه):** اگر فایل‌ها را در زیرپوشه‌ای مثل `public_html/example.com/mac` استخراج کرده‌اید، دو انتخاب دارید:
+>
+> 1. **روی خود دامنه بالا بیاید:** در cPanel → **Domains** کنار همان دامنه، **Document Root** را روی `public_html/example.com/mac` تنظیم کنید → سایت روی `https://example.com` باز می‌شود.
+> 2. **همان زیرپوشه بماند:** هیچ تنظیمی لازم نیست → سایت روی `https://example.com/mac/` و نصب‌کننده روی `/mac/install` بالا می‌آید. سایت در هر دو حالت کامل کار می‌کند.
+>
+> (Document Rootِ دامنه اصلی هاست قابل تغییر نیست؛ فقط برای دامنه‌های اضافه/Addon در بخش Domains قابل تنظیم است.)
+
 ### روش ب — FTP
 
 با FileZilla و اطلاعات FTP (بخش **FTP Accounts** سی‌پنل) همه فایل‌ها را به `public_html` منتقل کنید. مطمئن شوید فایل‌های مخفی مثل `.htaccess` هم منتقل شده‌اند (در FileZilla: Server → Force showing hidden files).
@@ -184,6 +191,14 @@ if ($request_uri ~ ^(.*)/index(\.php)?($|\?)) { return 301 $1/; }
 4. دوباره `install.php` را حذف کنید.
 
 ## 10. رفع اشکال
+
+### باز کردن سایت 404 می‌دهد و خودکار به `/install` می‌رود
+
+این سه دلیل را به ترتیب بررسی کنید:
+
+1. **فایل `install.php` روی هاست نیست.** در نسخه‌های اولیهٔ ZIP این فایل جا مانده بود. آخرین ZIP را بگیرید و در همان پوشه Extract کنید — بعد از استخراج، `install.php` باید کنار `index.php` دیده شود.
+2. **`.htaccess` آپلود نشده.** این فایل مخفی است؛ در File Manager با **Settings → Show Hidden Files** وجود آن را کنار `index.php` چک کنید. بدون این فایل، آدرس‌های تمیز مثل `/install` و `/admin` به صفحه PHP منتقل نمی‌شوند و 404 می‌گیرند.
+3. **Document Root با محل فایل‌ها نمی‌خواند.** اگر فایل‌ها در `public_html/example.com/mac` هستند ولی Document Root دامنه روی `public_html/example.com` است، یا در cPanel → Domains مقدار Document Root را روی پوشه `mac` بگذارید، یا سایت را از `https://example.com/mac/` باز کنید — نصب‌کننده خودش به `/mac/install` می‌رود.
 
 ### «خطای اتصال به دیتابیس / Database connection error»
 

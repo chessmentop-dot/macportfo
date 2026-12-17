@@ -93,12 +93,16 @@ function base_url(): string
     if ($base !== null) {
         return $base;
     }
-    $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+    $sn = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/');
+    if (substr($sn, -1) === '/') {
+        $sn .= 'index.php'; // directory request → emulate DirectoryIndex
+    }
+    $dir = rtrim(str_replace('\\', '/', dirname($sn)), '/');
     // index.php sits at the site root; api/, admin/ index scripts live one level deeper.
     if (preg_match('#/(api|admin)$#', $dir)) {
         $dir = substr($dir, 0, strrpos($dir, '/'));
     }
-    if (str_ends_with($dir, '/install.php')) {
+    if (substr($dir, -strlen('/install.php')) === '/install.php') {
         $dir = substr($dir, 0, -strlen('/install.php'));
     }
     $base = $dir === '' ? '' : $dir;
@@ -248,7 +252,7 @@ function delete_upload(?string $rel): void
     }
     $abs = realpath(dirname(__DIR__) . '/' . $rel);
     $root = realpath(dirname(__DIR__) . '/uploads');
-    if ($abs && $root && str_starts_with($abs, $root)) {
+    if ($abs && $root && strpos($abs, $root) === 0) {
         @unlink($abs);
     }
 }
@@ -287,7 +291,7 @@ function client_ip(): string
 function redirect(string $to): void
 {
     // Absolute URL or server-absolute path → use as-is.
-    if (preg_match('#^(https?:)?//#i', $to) || str_starts_with($to, '/')) {
+    if (preg_match('#^(https?:)?//#i', $to) || ($to !== '' && $to[0] === '/')) {
         header('Location: ' . $to);
         exit;
     }

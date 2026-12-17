@@ -9,9 +9,21 @@ define('APP_ROOT', dirname(__DIR__));
 // --- Config ---------------------------------------------------------------
 $cfgFile = APP_ROOT . '/config/config.php';
 if (!is_file($cfgFile)) {
-    // Not installed yet → installer will handle everything.
-    header('Location: ' . (function_exists('base_url') ? '' : '') . 'install.php');
-    // Fallback relative redirect works from any depth because only index.php/api/admin include bootstrap.
+    // Not installed yet → go to the installer.
+    // Compute the app base path from SCRIPT_NAME so the redirect works both at
+    // the domain root and when the app lives in a subfolder (e.g. /mac).
+    $sn = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/');
+    if (substr($sn, -1) === '/') {
+        $sn .= 'index.php'; // directory request → emulate DirectoryIndex
+    }
+    $dir = rtrim(str_replace('\\', '/', dirname($sn)), '/');
+    if (preg_match('#/(api|admin)$#', $dir)) {
+        $dir = substr($dir, 0, strrpos($dir, '/'));
+    }
+    if (substr($dir, -strlen('/install.php')) === '/install.php') {
+        $dir = substr($dir, 0, -strlen('/install.php'));
+    }
+    header('Location: ' . ($dir === '' ? '' : $dir) . '/install.php');
     exit;
 }
 $config = require $cfgFile;

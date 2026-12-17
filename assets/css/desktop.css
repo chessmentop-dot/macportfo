@@ -151,24 +151,33 @@ input[type="email"], input[type="tel"], input[type="url"] {
 }
 
 /* ── Menu bar ────────────────────────────────────────────────────────── */
+/* Performance: the bar is a fixed full-width strip; a heavy backdrop blur
+   here re-composites every frame while windows move underneath. Keep the
+   blur light, promote the bar to its own layer and compensate opacity. */
 .menubar {
   position: fixed; top: 0; inset-inline: 0; height: var(--menubar-h);
   z-index: 900;
   display: flex; align-items: center; justify-content: space-between;
   padding-inline: 10px;
-  background: var(--glass);
-  backdrop-filter: blur(22px) saturate(1.6);
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  background: rgb(246 246 250 / .78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transform: translateZ(0);
   box-shadow: inset 0 -.5px 0 var(--glass-line), 0 1px 0 rgb(0 0 0 / .06);
   font-size: 13px; color: var(--text);
   white-space: nowrap;
+  user-select: none; -webkit-user-select: none;
 }
-html.dark .menubar { box-shadow: inset 0 -.5px 0 rgb(255 255 255 / .08); }
+html.dark .menubar {
+  background: rgb(32 32 37 / .74);
+  box-shadow: inset 0 -.5px 0 rgb(255 255 255 / .08);
+}
 .menubar-left, .menubar-right { display: flex; align-items: center; gap: 2px; }
 .mb-item {
   display: inline-flex; align-items: center; gap: 6px;
   height: 22px; padding-inline: 9px; border-radius: 6px;
   line-height: 1;
+  transition: background-color .12s ease;
 }
 .mb-item:hover, .mb-item.active { background: var(--accent-soft); }
 .mb-appname strong { font-weight: 600; }

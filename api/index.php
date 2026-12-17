@@ -1,13 +1,12 @@
 <?php
 /**
  * Public JSON API.
- *  POST {action:"contact", name, email, subject, message}  → store + email notify
+ *  POST {action:"contact", name, email, subject, message}  → store in DB (admin inbox)
  *  POST {action:"track",   events:[{e,t,k,l}], ref}        → visit analytics (silent)
  */
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app/bootstrap.php';
-require_once dirname(__DIR__) . '/app/Mailer.php';
 
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex');
@@ -60,43 +59,8 @@ if ($action === 'contact') {
         json_out(['ok' => false, 'error' => 'server error'], 500);
     }
 
-    // Best-effort email notification (the DB row is the record of truth).
-    $mailed = false;
-    if (settings('mail_enabled', '1') === '1') {
-        $to = trim((string)settings('mail_to', ''));
-        if ($to === '') {
-            $to = trim((string)settings('profile_email', ''));
-        }
-        if ($to !== '' && filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            $siteName = settings('profile_name_en', '') ?: 'Portfolio';
-            $safe = fn(string $s) => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            $html = '<div style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e3e6ec;border-radius:12px;overflow:hidden">'
-                . '<div style="background:#16171b;color:#fff;padding:14px 20px"><b>' . $safe($siteName) . '</b> — New contact message</div>'
-                . '<table style="width:100%;border-collapse:collapse;font-size:14px">'
-                . '<tr><td style="padding:10px 20px;color:#5c606c;width:110px">Name</td><td style="padding:10px 20px"><b>' . $safe($name) . '</b></td></tr>'
-                . '<tr><td style="padding:10px 20px;color:#5c606c">Email</td><td style="padding:10px 20px"><a href="mailto:' . $safe($email) . '">' . $safe($email) . '</a></td></tr>'
-                . '<tr><td style="padding:10px 20px;color:#5c606c">Subject</td><td style="padding:10px 20px">' . $safe($subject !== '' ? $subject : '—') . '</td></tr>'
-                . '<tr><td style="padding:10px 20px;color:#5c606c">Time</td><td style="padding:10px 20px">' . date('Y-m-d H:i') . '</td></tr>'
-                . '<tr><td colspan="2" style="padding:6px 20px 18px"><div style="white-space:pre-wrap;background:#f6f7fa;border-radius:10px;padding:14px 16px;line-height:1.9">' . $safe($message) . '</div></td></tr>'
-                . '</table></div>';
-            $text = "New contact message\n\nName: $name\nEmail: $email\nSubject: $subject\nTime: " . date('Y-m-d H:i') . "\n\n$message\n";
-            $res = Mailer::send(
-                $to,
-                '[Portfolio] ' . ($subject !== '' ? $subject : 'New contact message from ' . $name),
-                $html,
-                $email,
-                $text
-            );
-            $mailed = $res['ok'];
-            if (!$res['ok']) {
-                error_log('contact mail not delivered via ' . $res['via'] . ': ' . $res['error']);
-            }
-        } else {
-            error_log('contact mail skipped: no recipient configured (mail_to / profile_email)');
-        }
-    }
-
-    json_out(['ok' => true, 'mailed' => $mailed]);
+    // No email is sent — the message lives in the admin panel inbox only.
+    json_out(['ok' => true]);
 }
 
 /* ── Visit analytics (silent; nothing exposed to visitors) ─────────────── */

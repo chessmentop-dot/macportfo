@@ -93,14 +93,29 @@ final class Icons
         return $out;
     }
 
-    /** Preview URL for the admin panel: custom file if set, else the bundled SVG. */
+    /**
+     * Bundled default icon map for the frontend: slot => URL. PNG renders are
+     * preferred when present (iOS-style pack), otherwise the bundled SVG.
+     */
+    public static function defaultMap(): array
+    {
+        $out = [];
+        $base = dirname(__DIR__) . '/assets/img/apps/';
+        foreach (self::SLOTS as $slot) {
+            $name = $slot === 'favicon' ? 'finder' : $slot;
+            $out[$slot] = 'assets/img/apps/' . $name . (is_file($base . $name . '.png') ? '.png' : '.svg');
+        }
+        return $out;
+    }
+
+    /** Preview URL for the admin panel: custom file if set, else the bundled PNG/SVG. */
     public static function previewUrl(string $slot): string
     {
         $rel = self::all()[$slot] ?? null;
         if ($rel && is_file(dirname(__DIR__) . '/' . $rel)) {
             return url($rel) . '?v=' . (int)filemtime(dirname(__DIR__) . '/' . $rel);
         }
-        return url('assets/img/apps/' . ($slot === 'favicon' ? 'finder' : $slot) . '.svg');
+        return url(self::defaultMap()[$slot] ?? ('assets/img/apps/' . ($slot === 'favicon' ? 'finder' : $slot) . '.svg'));
     }
 
     public static function hasCustom(string $slot): bool

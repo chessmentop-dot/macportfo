@@ -268,13 +268,6 @@ final class Schema
         if ($ver < 2) {
             self::migrate();
             self::setSetting('default_lang', 'en');
-            if (settings('mail_enabled') === null) {
-                self::setSetting('mail_enabled', '1');
-            }
-            if (settings('smtp_port') === null) {
-                self::setSetting('smtp_port', '587');
-                self::setSetting('smtp_secure', 'tls');
-            }
         }
         // v2 → v3: desk files (folders/notes), hero widgets, editable layouts.
         if ($ver < 3) {
@@ -386,15 +379,6 @@ final class Schema
                 'default_theme'        => 'dark',
                 'default_wallpaper'    => 'sonoma',
                 'default_lang'         => 'en',
-                'mail_enabled'         => '1',
-                'mail_from'            => '',
-                'mail_from_name'       => 'Portfolio',
-                'mail_to'              => '',
-                'smtp_host'            => '',
-                'smtp_port'            => '587',
-                'smtp_secure'          => 'tls',
-                'smtp_user'            => '',
-                'smtp_pass'            => '',
                 'schema_ver'           => (string)Schema::VERSION,
             ];
             foreach ($settings as $k => $v) {

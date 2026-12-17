@@ -234,6 +234,7 @@ final class Content
             'mobileDock'     => self::layout('layout_mobile_dock', Schema::DEFAULT_MOBILE_DOCK),
             'desktopIcons'   => self::layout('layout_desktop_icons', Schema::DEFAULT_DESKTOP_ICONS),
             'customIcons'    => Icons::siteMap(),
+            'defaultIcons'   => Icons::defaultMap(),
         ];
     }
 }

@@ -103,7 +103,7 @@ function admin_head(string $title, string $active = ''): void
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title><?= e($title) ?> — پنل مدیریت</title>
-<link rel="icon" type="image/svg+xml" href="../assets/img/apps/settings.svg">
+<link rel="icon" type="image/png" href="../assets/img/apps/settings.png">
 <link rel="stylesheet" href="assets/admin.css">
 </head>
 <body>

@@ -511,7 +511,7 @@
           <div class="track-list"></div>
         </div>
         <aside class="music-player">
-          <img class="music-cover" alt="" src="${esc(url(asset("assets/img/apps/music.svg")))}">
+          <img class="music-cover" alt="" src="${esc(url(asset((SITE.customIcons && SITE.customIcons.music && SITE.customIcons.music.src) ? `${SITE.customIcons.music.src}?v=${SITE.customIcons.music.v || 0}` : "assets/img/apps/music.svg")))}">
           <div class="music-now"><div class="np-title">—</div><div class="np-artist"></div></div>
           <div class="music-seek">
             <input type="range" min="0" max="100" value="0" step="0.1">

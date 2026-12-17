@@ -170,6 +170,29 @@ legend { font-size: 12.5px; font-weight: 700; color: var(--text-2); padding: 0 8
   direction: ltr; text-align: left; overflow: auto; max-height: 420px;
 }
 .kbd { background: #eef0f4; border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; font-size: 12px; font-family: ui-monospace, monospace; direction: ltr; display: inline-block; }
+
+/* icons page */
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.icon-card {
+  border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px; background: #fbfcfe;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.icon-card.is-custom { border-color: #bfe3cc; background: #f7fcf8; }
+.icon-prev {
+  width: 56px; height: 56px; flex: none; object-fit: contain;
+  border-radius: 12px; border: 1px solid var(--line); background: #fff; padding: 3px;
+}
+.icon-card-body { min-width: 0; flex: 1; }
+.icon-card-body h3 { font-size: 13.5px; margin: 0 0 2px; }
+.icon-card-body .slot-id { font-size: 11px; color: #8a8f9c; direction: ltr; unicode-bidi: embed; font-weight: 500; }
+.icon-chip { display: inline-block; font-size: 10.5px; padding: 1px 9px; border-radius: 9px; margin-top: 5px; font-weight: 600; }
+.icon-chip.custom { background: #e7f6ec; color: var(--green); }
+.icon-chip.default { background: #eef1f6; color: var(--text-2); }
+.icon-card-body form { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.icon-card-body input[type=file] { font-size: 12px; max-width: 100%; }
+.icon-card-body .hint { font-size: 11px; color: #8a8f9c; }
+@media (max-width: 640px) { .icon-grid { grid-template-columns: 1fr; } }
 @media (max-width: 780px) {
   .layout { flex-direction: column; }
   .sidebar { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; }

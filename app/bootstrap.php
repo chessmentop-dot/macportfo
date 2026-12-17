@@ -51,6 +51,7 @@ ini_set('error_log', APP_ROOT . '/data/php-error.log');
 require_once APP_ROOT . '/app/db.php';
 require_once APP_ROOT . '/app/schema.php';
 require_once APP_ROOT . '/app/helpers.php';
+require_once APP_ROOT . '/app/icons.php';
 require_once APP_ROOT . '/app/content.php';
 
 try {

@@ -25,8 +25,14 @@ $pageTitle = $profile['name'] . ' — ' . $profile['role'];
 <title><?= e($pageTitle) ?></title>
 <meta name="description" content="<?= e($profile['headline']) ?>">
 <meta name="theme-color" content="#16171b">
+<?php $favIcon = $site['customIcons']['favicon'] ?? null; ?>
+<?php if ($favIcon): ?>
+<link rel="icon" type="<?= str_ends_with($favIcon['src'], '.svg') ? 'image/svg+xml' : 'image/png' ?>" href="<?= e($favIcon['src']) ?>?v=<?= (int)$favIcon['v'] ?>">
+<link rel="apple-touch-icon" href="<?= e($favIcon['apple'] ?? (!str_ends_with($favIcon['src'], '.svg') ? $favIcon['src'] : 'assets/img/apps/finder.svg')) ?>">
+<?php else: ?>
 <link rel="icon" type="image/svg+xml" href="assets/img/apps/finder.svg">
 <link rel="apple-touch-icon" href="assets/img/apps/finder.svg">
+<?php endif; ?>
 <link rel="preload" href="assets/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/Vazirmatn-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/desktop.css">

@@ -55,7 +55,7 @@ function admin_page_key(string $script): string
         'posts' => 'posts', 'post_edit' => 'posts', 'photos' => 'photos',
         'music' => 'music', 'messages' => 'messages', 'settings' => 'settings',
         'import_export' => 'io', 'stats' => 'stats',
-        'apps' => 'apps', 'files' => 'files',
+        'apps' => 'apps', 'files' => 'files', 'icons' => 'icons',
     ];
     $base = strtolower(pathinfo($script, PATHINFO_FILENAME));
     return $map[$base] ?? '';
@@ -89,6 +89,7 @@ function admin_head(string $title, string $active = ''): void
         ['music', 'موسیقی'],
         ['files', 'فایل‌ها و پوشه‌ها'],
         ['apps', 'برنامه‌ها و داک'],
+        ['icons', 'آیکن برنامه‌ها'],
         ['messages', 'پیام‌ها'],
         ['stats', 'آمار بازدید'],
         ['settings', 'تنظیمات سایت'],

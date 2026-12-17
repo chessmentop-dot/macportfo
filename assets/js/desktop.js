@@ -18,7 +18,13 @@
     return dir.endsWith("/") ? dir.slice(0, -1) : dir;
   })();
 
-  const ICON = (name) => `assets/img/apps/${name}.svg`;
+  // Custom icons uploaded from the admin panel override the bundled SVGs.
+  const CICONS = (SITE.customIcons && typeof SITE.customIcons === "object") ? SITE.customIcons : {};
+  const ICON = (name) => {
+    const c = CICONS[name];
+    if (c && c.src) return `${c.src}?v=${c.v || 0}`;
+    return `assets/img/apps/${name}.svg`;
+  };
 
   window.APPS = [
     { id: "finder",   icon: ICON("finder"),   window: "finder" },

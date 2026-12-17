@@ -17,7 +17,7 @@
     "project_edit": "projects", "skills": "skills", "experience": "experience",
     "posts": "posts", "post_edit": "posts", "photos": "photos",
     "music": "music", "messages": "messages", "settings": "settings",
-    "import_export": "io"
+    "import_export": "io", "stats": "stats"
   };
 
   function mainEl() { return document.querySelector("main.main"); }

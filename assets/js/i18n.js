@@ -40,6 +40,7 @@ window.I18N = {
       sentSub: "خیلی ممنون که وقت گذاشتید؛ به‌زودی جواب می‌دهم.",
       again: "ارسال پیام دیگر", err: "ارسال نشد. لطفاً دوباره تلاش کنید.",
       fillAll: "همه فیلدها را پر کنید.", badEmail: "ایمیل معتبر نیست.",
+      rateLimited: "پیام‌های زیادی فرستاده‌اید؛ لطفاً کمی بعد دوباره تلاش کنید.", tooLong: "متن پیام بیش از حد طولانی است.",
     },
     contacts: {
       call: "تماس", copy: "کپی شد!", email: "ایمیل", phone: "تلفن", website: "وب‌سایت", location: "موقعیت",
@@ -106,6 +107,7 @@ window.I18N = {
       sentSub: "Thanks for taking the time — I'll reply soon.",
       again: "Send another", err: "Sending failed. Please try again.",
       fillAll: "Please fill in all fields.", badEmail: "The email address is not valid.",
+      rateLimited: "You have already sent several messages — please try again a bit later.", tooLong: "The message is too long.",
     },
     contacts: { call: "Call", copy: "Copied!", email: "Email", phone: "Phone", website: "Website", location: "Location" },
     music: { nowPlaying: "Now playing", playlist: "Playlist", empty: "No tracks added yet." },

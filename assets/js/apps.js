@@ -192,6 +192,7 @@
   function renderProjectDetail(main, slug, onNav, onBack) {
     const p = SITE.projects.find((x) => x.slug === slug);
     if (!p) { main.innerHTML = `<div class="finder-empty">${esc(t("safari.empty"))}</div>`; return; }
+    if (window.Track) Track.send("view_project", slug);
     const S = t("safari");
     const idx = SITE.projects.indexOf(p);
     const prev = SITE.projects[idx - 1], next = SITE.projects[idx + 1];
@@ -199,7 +200,7 @@
       <div class="win-scroll" style="flex:1;overflow-y:auto">
         <img class="proj-hero" src="${esc(url(asset(p.cover)))}" alt="">
         <div class="proj-body">
-          ${onBack ? '<button class="btn article-back">← ' : ""}
+          ${onBack ? '<button class="btn article-back">←</button>' : ""}
           <h1>${esc(p.title)}</h1>
           <div class="proj-meta">
             ${p.year ? `<span class="year">${esc(p.year)}</span>` : ""}
@@ -389,6 +390,7 @@
     };
 
     const article = (p) => {
+      if (window.Track) Track.send("view_post", p.slug, "blog");
       const words = (p.body || "").split(/\s+/).length;
       const mins = Math.max(1, Math.round(words / 180));
       main.innerHTML = `
@@ -630,8 +632,12 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "contact", name, email, subject, message }),
         });
-        const json = await res.json();
-        if (!json.ok) throw new Error(json.error || "error");
+        const json = await res.json().catch(() => null);
+        if (!json || !json.ok) {
+          const ex = new Error((json && json.error) || "error");
+          ex.code = (json && json.error) || "";
+          throw ex;
+        }
         $(".mail-card", body).innerHTML = `
           <div class="mail-sent">
             <div class="m-ic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 12.5 9.5 18 20 6.5"/></svg></div>
@@ -640,8 +646,14 @@
             <button class="btn">${esc(M.again)}</button>
           </div>`;
         $(".mail-sent .btn", body).addEventListener("click", () => renderMail(rec, data, body));
-      } catch {
-        toast(M.err);
+      } catch (ex) {
+        const map = {
+          "rate limited": M.rateLimited,
+          "invalid email": M.badEmail,
+          "missing fields": M.fillAll,
+          "too long": M.tooLong,
+        };
+        toast((ex && ex.code && map[ex.code]) || M.err);
         btn.disabled = false;
         btn.textContent = M.send;
       }

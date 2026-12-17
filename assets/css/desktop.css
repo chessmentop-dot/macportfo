@@ -3,6 +3,14 @@
    Design tokens follow macOS Sonoma vibe; dark is the default theme.
 ============================================================================ */
 
+/* ── Vazirmatn (embedded, works offline on any host) ─────────────────── */
+@font-face { font-family: Vazirmatn; src: url("../fonts/Vazirmatn-Light.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: Vazirmatn; src: url("../fonts/Vazirmatn-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: Vazirmatn; src: url("../fonts/Vazirmatn-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: Vazirmatn; src: url("../fonts/Vazirmatn-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: Vazirmatn; src: url("../fonts/Vazirmatn-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: Vazirmatn; src: url("../fonts/Vazirmatn-ExtraBold.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
+
 :root {
   --menubar-h: 30px;
   --dock-space: 96px;
@@ -85,6 +93,31 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 html[dir="rtl"] .ltr-only { direction: ltr; }
 html[dir="ltr"] .rtl-only { direction: rtl; }
+
+/* ── Smart bidi ─────────────────────────────────────────────────────────
+   Persian text keeps RTL inside RTL pages; any latin-first text (titles,
+   sentences, names) picks its own direction, and code / URLs / handles
+   stay hard-LTR. */
+.win-title, .pi-title, .pi-excerpt, .pi-date, .a-date,
+.article-body h1, .article-body h2, .article-body p, .article-body li,
+.proj-body h1, .proj-body p, .notes-doc h1, .notes-doc h2, .notes-doc p,
+.notes-doc li, .np-name, .np-role, .n-date, .c-name, .c-role, .c-avail,
+.funfact, .w-text, .t-title, .t-org, .t-period, .timeline-item p, .m-sub,
+.lock-hint, .dock-tooltip, .finder-item span, .tr-title, .tr-artist,
+.desk-icon span, .safari-empty, .finder-empty, .trash-note, .cr-label,
+.spotlight-empty, .notes-doc .n-date, .widget .w-title, .blog-list span {
+  unicode-bidi: plaintext;
+}
+code, pre, .tag, .kbd, .su-text, .cr-value, .year, .terminal,
+.vscode, .vs-code, .vs-file, .vs-tab, .tok-str, .tok-prop {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+input[type="email"], input[type="tel"], input[type="url"] {
+  direction: ltr;
+  text-align: start;
+}
+.terminal { text-align: left; }
 
 /* ── Boot splash ─────────────────────────────────────────────────────── */
 .boot-splash {

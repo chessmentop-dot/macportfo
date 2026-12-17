@@ -175,7 +175,7 @@ admin_head('درباره من و پروفایل', 'profile');
         <?php if (settings('profile_avatar')): ?>
           <img class="img-prev" src="../<?= e(settings('profile_avatar')) ?>" alt="avatar"><br><br>
         <?php endif; ?>
-        <div class="field"><label>تصویر پروفایل (JPG / PNG / WebP — حداکثر ۶MB)</label><input type="file" name="avatar_file" accept=".jpg,.jpeg,.png,.webp"></div>
+        <div class="field"><label>تصویر پروفایل (JPG / PNG / WebP — حداکثر ۶MB)</label><input type="file" name="avatar_file" accept=".jpg,.jpeg,.png,.webp" data-imgedit></div>
       </div>
       <div>
         <?php if (settings('profile_resume_pdf')): ?>

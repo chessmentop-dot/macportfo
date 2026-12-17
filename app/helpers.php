@@ -67,7 +67,7 @@ function current_lang(): string
         $c = $_COOKIE['lang'] ?? null;
         $lang = (is_string($c) && in_array($c, ['fa', 'en'], true))
             ? $c
-            : (settings('default_lang', 'fa') === 'en' ? 'en' : 'fa');
+            : (settings('default_lang', 'en') === 'fa' ? 'fa' : 'en');
     }
     return $lang;
 }

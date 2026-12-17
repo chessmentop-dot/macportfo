@@ -107,6 +107,36 @@
   }
   window.siteUrl = url; window.url = url;
 
+  /* ── Analytics (invisible to visitors; aggregated for the owner) ──── */
+  const BOT_RX = /bot|crawl|spider|slurp|yandex|bing|facebookexternal|preview|lighthouse/i;
+  const Track = {
+    queue: [],
+    timer: null,
+    send(ev, target = "", kind = "site") {
+      if (BOT_RX.test(navigator.userAgent || "")) return;
+      this.queue.push({ e: ev, t: String(target || ""), k: kind, l: SITE.lang });
+      if (this.queue.length >= 8) this.flush();
+      else { clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 2500); }
+    },
+    flush() {
+      if (!this.queue.length) return;
+      const batch = this.queue.slice(0, 10);
+      this.queue = this.queue.slice(10);
+      const payload = JSON.stringify({ action: "track", events: batch, ref: document.referrer || "" });
+      try {
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon(url("api"), new Blob([payload], { type: "application/json" }));
+        } else {
+          fetch(url("api"), { method: "POST", keepalive: true, credentials: "same-origin",
+            headers: { "Content-Type": "application/json" }, body: payload });
+        }
+      } catch {}
+      if (this.queue.length) setTimeout(() => this.flush(), 4000);
+    },
+  };
+  window.Track = Track;
+  Track.send("pageview", location.pathname.replace(/\/+$/, "") || "/");
+
   /* ── Theme & wallpaper ────────────────────────────────────────────── */
   const Theme = {
     mode: store.get("theme", document.body.dataset.themeDefault || "dark"), // dark | light | auto
@@ -215,6 +245,7 @@
       setTimeout(() => elWin.classList.remove("opening"), 260);
       this.focus(rec);
       Dock.update();
+      Track.send("open_app", key, key === "blog" ? "blog" : "site");
       return rec;
     },
 
@@ -262,7 +293,9 @@
       if (!rec.maximized) {
         rec.prevRect = { l: st.left, t: st.top, w: st.width, h: st.height };
         rec.el.classList.add("maximized");
-        st.left = "0px"; st.top = "0px";
+        // Sit right below the menu bar so the traffic lights stay visible
+        // (they were previously parked at top:0 under the bar).
+        st.left = "0px"; st.top = "var(--menubar-h)";
         st.width = "100vw"; st.height = `calc(100vh - var(--menubar-h))`;
         rec.maximized = true;
       } else {
@@ -662,6 +695,7 @@
         if (e.key === "ArrowUp") { e.preventDefault(); this.sel = Math.max(0, this.sel - 1); this.mark(); }
         if (e.key === "Enter" && this.sel >= 0 && this.items[this.sel]) {
           const it = this.items[this.sel];
+          Track.send("search", (this.input.value || "").slice(0, 120));
           this.hide();
           it.run();
         }

@@ -100,6 +100,22 @@ final class Schema
             `ip` VARCHAR(45) NULL,
             `created_at` DATETIME NOT NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        'visits' => "CREATE TABLE IF NOT EXISTS `{table}` (
+            `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `day` DATE NOT NULL,
+            `hour` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            `kind` VARCHAR(16) NOT NULL DEFAULT 'site',
+            `event` VARCHAR(40) NOT NULL,
+            `target` VARCHAR(190) NULL,
+            `lang` VARCHAR(8) NULL,
+            `visitor` CHAR(32) NOT NULL DEFAULT '',
+            `referrer` VARCHAR(190) NULL,
+            `ua` VARCHAR(190) NULL,
+            `created_at` DATETIME NOT NULL,
+            INDEX `idx_day` (`day`),
+            INDEX `idx_kind_event` (`kind`, `event`),
+            INDEX `idx_visitor` (`visitor`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
     ];
 
     private const TABLES_SQLITE = [
@@ -178,7 +194,23 @@ final class Schema
             ip TEXT,
             created_at TEXT NOT NULL
         )",
+        'visits' => "CREATE TABLE IF NOT EXISTS {table} (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            day TEXT NOT NULL,
+            hour INTEGER NOT NULL DEFAULT 0,
+            kind TEXT NOT NULL DEFAULT 'site',
+            event TEXT NOT NULL,
+            target TEXT,
+            lang TEXT,
+            visitor TEXT NOT NULL DEFAULT '',
+            referrer TEXT,
+            ua TEXT,
+            created_at TEXT NOT NULL
+        )",
     ];
+
+    /** Current schema version (used by Schema::upgrade for existing installs). */
+    public const VERSION = 2;
 
     public static function migrate(): void
     {
@@ -186,6 +218,36 @@ final class Schema
         foreach ($tables as $name => $ddl) {
             Database::run(str_replace('{table}', $name, $ddl));
         }
+        if (!Database::isMySQL()) {
+            Database::run("CREATE INDEX IF NOT EXISTS idx_visits_day ON visits(day)");
+            Database::run("CREATE INDEX IF NOT EXISTS idx_visits_kind ON visits(kind, event)");
+        }
+    }
+
+    /**
+     * Versioned, idempotent upgrades for sites installed by an older release.
+     * Runs once per version bump (guarded by the schema_ver setting); after the
+     * first run it is a single primary-key lookup on every request.
+     */
+    public static function upgrade(): void
+    {
+        $ver = (int)(settings('schema_ver', '0') ?: '0');
+        if ($ver >= self::VERSION) {
+            return;
+        }
+        // v1 → v2: analytics table + English default language (owner request).
+        if ($ver < 2) {
+            self::migrate();
+            self::setSetting('default_lang', 'en');
+            if (settings('mail_enabled') === null) {
+                self::setSetting('mail_enabled', '1');
+            }
+            if (settings('smtp_port') === null) {
+                self::setSetting('smtp_port', '587');
+                self::setSetting('smtp_secure', 'tls');
+            }
+        }
+        self::setSetting('schema_ver', (string)self::VERSION);
     }
 
     public static function isInstalled(): bool
@@ -263,7 +325,17 @@ final class Schema
                 'fun_facts_en'         => "I have built three offline search engines; you can search images, audio and text without internet.\nAssembly, opcodes and RAM are not just book concepts to me — I wrote a machine simulator that actually runs them.\nVS Code, Android Studio and the terminal have a permanent place in my daily setup.\nI can spend hours hunting the last computer-vision bug — and I usually win.",
                 'default_theme'        => 'dark',
                 'default_wallpaper'    => 'sonoma',
-                'default_lang'         => 'fa',
+                'default_lang'         => 'en',
+                'mail_enabled'         => '1',
+                'mail_from'            => '',
+                'mail_from_name'       => 'Portfolio',
+                'mail_to'              => '',
+                'smtp_host'            => '',
+                'smtp_port'            => '587',
+                'smtp_secure'          => 'tls',
+                'smtp_user'            => '',
+                'smtp_pass'            => '',
+                'schema_ver'           => (string)Schema::VERSION,
             ];
             foreach ($settings as $k => $v) {
                 self::setSetting($k, (string)$v);

@@ -54,7 +54,7 @@ function admin_page_key(string $script): string
         'project_edit' => 'projects', 'skills' => 'skills', 'experience' => 'experience',
         'posts' => 'posts', 'post_edit' => 'posts', 'photos' => 'photos',
         'music' => 'music', 'messages' => 'messages', 'settings' => 'settings',
-        'import_export' => 'io',
+        'import_export' => 'io', 'stats' => 'stats',
     ];
     $base = strtolower(pathinfo($script, PATHINFO_FILENAME));
     return $map[$base] ?? '';
@@ -87,6 +87,7 @@ function admin_head(string $title, string $active = ''): void
         ['photos', 'گالری عکس'],
         ['music', 'موسیقی'],
         ['messages', 'پیام‌ها'],
+        ['stats', 'آمار بازدید'],
         ['settings', 'تنظیمات سایت'],
         ['import_export', 'ایمپورت / اکسپورت'],
     ];
@@ -137,6 +138,7 @@ function admin_foot(): void
   </main>
 </div>
 <script src="assets/admin.js"></script>
+<script src="assets/img-editor.js"></script>
 </body>
 </html>
     <?php

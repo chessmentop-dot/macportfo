@@ -105,7 +105,7 @@ $published = $row && $row['published_at'] ? substr((string)$row['published_at'],
     <div class="grid2">
       <div>
         <?php if ($row['cover'] ?? null): ?><img class="img-prev" src="../<?= e($row['cover']) ?>" alt=""><br><br><?php endif; ?>
-        <div class="field"><label>آپلود تصویر کاور</label><input type="file" name="cover_file" accept=".jpg,.jpeg,.png,.webp,.svg"></div>
+        <div class="field"><label>آپلود تصویر کاور</label><input type="file" name="cover_file" accept=".jpg,.jpeg,.png,.webp,.svg" data-imgedit></div>
       </div>
       <div class="field"><label>یا مسیر کاور از قبل آپلودشده</label><input type="text" name="cover_path" value="<?= $v('cover') ?>" dir="ltr" placeholder="assets/img/media/post-1.svg"></div>
     </div>

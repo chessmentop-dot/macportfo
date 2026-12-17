@@ -60,7 +60,7 @@ admin_head('موسیقی', 'music');
     <div class="field"><label>هنرمند</label><input type="text" name="artist"></div>
     <div class="field"><label>فایل MP3 (حداکثر ۳۰MB) — یا آدرس زیر</label><input type="file" name="file" accept=".mp3"></div>
     <div class="field"><label>یا آدرس فایل صوتی (URL)</label><input type="url" name="url" dir="ltr" placeholder="https://…/song.mp3"></div>
-    <div class="field"><label>کاور — آپلود</label><input type="file" name="cover_file" accept=".jpg,.jpeg,.png,.webp,.svg"></div>
+    <div class="field"><label>کاور — آپلود</label><input type="file" name="cover_file" accept=".jpg,.jpeg,.png,.webp,.svg" data-imgedit></div>
     <div class="field"><label>کاور — یا مسیر/URL</label><input type="text" name="cover" dir="ltr" placeholder="assets/img/media/music-1.svg"></div>
   </div>
   <button class="btn primary" type="submit">افزودن آهنگ</button>

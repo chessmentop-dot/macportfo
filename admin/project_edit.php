@@ -139,11 +139,11 @@ $images = $row ? (json_decode((string)$row['images_json'], true) ?: []) : [];
     <div class="grid2">
       <div>
         <?php if ($row['cover'] ?? null): ?><img class="img-prev" src="../<?= e($row['cover']) ?>" alt=""><br><br><?php endif; ?>
-        <div class="field"><label>آپلود تصویر کاور</label><input type="file" name="cover_file" accept=".jpg,.jpeg,.png,.webp,.svg"></div>
+        <div class="field"><label>آپلود تصویر کاور</label><input type="file" name="cover_file" accept=".jpg,.jpeg,.png,.webp,.svg" data-imgedit></div>
         <div class="field"><label>یا مسیر کاور از قبل آپلودشده</label><input type="text" name="cover_path" value="<?= $v('cover') ?>" dir="ltr" placeholder="assets/img/media/cover-1.svg"></div>
       </div>
       <div>
-        <div class="field"><label>آپلود چند عکس برای گالری پروژه</label><input type="file" name="img_files[]" accept=".jpg,.jpeg,.png,.webp,.svg" multiple></div>
+        <div class="field"><label>آپلود چند عکس برای گالری پروژه</label><input type="file" name="img_files[]" accept=".jpg,.jpeg,.png,.webp,.svg" multiple data-imgedit></div>
         <p class="muted">عکس‌های فعلی گالری:</p>
         <div class="toolbar-row">
           <?php foreach ($images as $im): ?>

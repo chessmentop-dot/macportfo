@@ -65,7 +65,7 @@ admin_head('گالری عکس', 'photos');
     <div class="field"><label>عنوان مشترک (فارسی) — اختیاری</label><input type="text" name="title_fa"></div>
     <div class="field"><label>Title (English) — optional</label><input type="text" name="title_en" dir="ltr"></div>
   </div>
-  <div class="field"><label>انتخاب فایل‌ها (می‌توانید چند عکس همزمان انتخاب کنید)</label><input type="file" name="files[]" accept=".jpg,.jpeg,.png,.webp,.svg" multiple></div>
+  <div class="field"><label>انتخاب فایل‌ها (می‌توانید چند عکس همزمان انتخاب کنید)</label><input type="file" name="files[]" accept=".jpg,.jpeg,.png,.webp,.svg" multiple data-imgedit></div>
   <button class="btn primary" type="submit">آپلود</button>
 </form>
 

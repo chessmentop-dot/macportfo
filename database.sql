@@ -98,6 +98,34 @@ CREATE TABLE IF NOT EXISTS `tracks` (
             `sort_order` INT NOT NULL DEFAULT 0
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `messages` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `name` VARCHAR(120) NOT NULL,
+            `email` VARCHAR(190) NOT NULL,
+            `subject` VARCHAR(190) NULL,
+            `body` TEXT NOT NULL,
+            `is_read` TINYINT(1) NOT NULL DEFAULT 0,
+            `ip` VARCHAR(45) NULL,
+            `created_at` DATETIME NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `visits` (
+            `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `day` DATE NOT NULL,
+            `hour` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            `kind` VARCHAR(16) NOT NULL DEFAULT 'site',
+            `event` VARCHAR(40) NOT NULL,
+            `target` VARCHAR(190) NULL,
+            `lang` VARCHAR(8) NULL,
+            `visitor` CHAR(32) NOT NULL DEFAULT '',
+            `referrer` VARCHAR(190) NULL,
+            `ua` VARCHAR(190) NULL,
+            `created_at` DATETIME NOT NULL,
+            INDEX `idx_day` (`day`),
+            INDEX `idx_kind_event` (`kind`, `event`),
+            INDEX `idx_visitor` (`visitor`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- data: settings
 INSERT INTO `settings` (`skey`, `svalue`) VALUES
 ('profile_name_fa', 'علی رضایی'),
@@ -151,7 +179,17 @@ VS Code, Android Studio and the terminal have a permanent place in my daily setu
 I can spend hours hunting the last computer-vision bug — and I usually win.'),
 ('default_theme', 'dark'),
 ('default_wallpaper', 'sonoma'),
-('default_lang', 'fa');
+('default_lang', 'en'),
+('mail_enabled', '1'),
+('mail_from', ''),
+('mail_from_name', 'Portfolio'),
+('mail_to', ''),
+('smtp_host', ''),
+('smtp_port', '587'),
+('smtp_secure', 'tls'),
+('smtp_user', ''),
+('smtp_pass', ''),
+('schema_ver', '2');
 
 -- data: projects
 INSERT INTO `projects` (`id`, `slug`, `title_fa`, `title_en`, `summary_fa`, `summary_en`, `description_fa`, `description_en`, `tags_json`, `cover`, `images_json`, `live_url`, `repo_url`, `year`, `featured`, `sort_order`, `status`, `created_at`) VALUES
@@ -163,7 +201,7 @@ INSERT INTO `projects` (`id`, `slug`, `title_fa`, `title_en`, `summary_fa`, `sum
 
 The model is trained with PyTorch and uses YOLO for tumor localization, while preprocessing and visualization are done with NumPy and OpenCV. The model highlights the suspicious region on the image, and evaluation is based on precision and recall metrics.
 
-The most challenging part was handling data imbalance and data augmentation so the model stays reliable even on rare samples.', '["PyTorch","YOLO","NumPy","OpenCV"]', 'assets/img/media/brain-tumor-detection.svg', '["assets\/img\/media\/brain-tumor-detection.svg","assets\/img\/media\/shot-1.svg","assets\/img\/media\/shot-4.svg"]', '', '', '', '1', '0', '1', '2026-12-17 04:45:37'),
+The most challenging part was handling data imbalance and data augmentation so the model stays reliable even on rare samples.', '["PyTorch","YOLO","NumPy","OpenCV"]', 'assets/img/media/brain-tumor-detection.svg', '["assets\/img\/media\/brain-tumor-detection.svg","assets\/img\/media\/shot-1.svg","assets\/img\/media\/shot-4.svg"]', '', '', '', '1', '0', '1', '2026-12-17 05:30:46'),
 ('2', 'jahrom-meal-ticket-system', 'سامانه ثبت‌نام و فروش ژتون دانشگاه جهرم', 'Jahrom University Meal Ticket System', 'سامانه ثبت‌نام و خرید آنلاین ژتون غذا با پنل مدیریت، ساخته‌شده با React و Next.js', 'Online meal-ticket registration and sales system with an admin panel, built with React and Next.js', 'سامانه ثبت‌نام و فروش ژتون دانشگاه جهرم یک وب‌اپلیکیشن کامل برای ثبت‌نام، خرید و مدیریت ژتون غذاست که با React و Next.js ساخته‌ام.
 
 دانشجو می‌تواند حساب بسازد، وعده‌های غذایی را ببیند، ژتون خریداری کند و تاریخچه سفارش‌هایش را پیگیری کند. در سمت مدیریت، امکان مدیریت وعده‌ها و موجودی و گزارش فروش فراهم است.
@@ -172,7 +210,7 @@ The most challenging part was handling data imbalance and data augmentation so t
 
 Students can create an account, browse meal plans, buy tickets and track their order history. The admin side covers meal and inventory management plus sales reporting.
 
-The main focus was a simple UX and speed: pages load fast with server-side rendering and the UI is fully responsive thanks to React.', '["React","Next.js"]', 'assets/img/media/jahrom-meal-ticket-system.svg', '["assets\/img\/media\/jahrom-meal-ticket-system.svg","assets\/img\/media\/shot-2.svg","assets\/img\/media\/shot-6.svg"]', '', '', '', '1', '1', '1', '2026-12-17 04:45:37'),
+The main focus was a simple UX and speed: pages load fast with server-side rendering and the UI is fully responsive thanks to React.', '["React","Next.js"]', 'assets/img/media/jahrom-meal-ticket-system.svg', '["assets\/img\/media\/jahrom-meal-ticket-system.svg","assets\/img\/media\/shot-2.svg","assets\/img\/media\/shot-6.svg"]', '', '', '', '1', '1', '1', '2026-12-17 05:30:46'),
 ('3', 'jahrom-self-survey-app', 'اپلیکیشن آنالیز و نظرسنجی سلف دانشگاه جهرم', 'Jahrom University Self-Survey App', 'اپلیکیشن اندروید آنالیز و نظرسنجی سلف با Flutter و بک‌اند Django برای دانشگاه جهرم', 'Android self-evaluation & survey app built with Flutter and a Django backend for Jahrom University', 'اپلیکیشن اندروید آنالیز و نظرسنجی سلف برای دانشگاه جهرم؛ سمت موبایل با Flutter توسعه داده شده و بک‌اند آن با Django پیاده‌سازی شده است.
 
 دانشجوها در اپ نظرسنجی پر می‌کنند و نتایج به‌صورت تحلیل‌شده و آماری نمایش داده می‌شود. APIهای Django داده‌ها را مدیریت می‌کنند و پنل گزارش‌گیری برای مسئولان دانشگاه پیش‌بینی شده است.
@@ -181,7 +219,7 @@ The main focus was a simple UX and speed: pages load fast with server-side rende
 
 Students fill the surveys in the app and the results are presented in a processed, statistical form. Django APIs manage the data and a reporting panel is provided for university staff.
 
-An interesting challenge was designing multi-section questions and presenting results in an understandable way, solved with answer grouping and simple charts.', '["Flutter","Django"]', 'assets/img/media/jahrom-self-survey-app.svg', '["assets\/img\/media\/jahrom-self-survey-app.svg","assets\/img\/media\/shot-3.svg"]', '', '', '', '1', '2', '1', '2026-12-17 04:45:37'),
+An interesting challenge was designing multi-section questions and presenting results in an understandable way, solved with answer grouping and simple charts.', '["Flutter","Django"]', 'assets/img/media/jahrom-self-survey-app.svg', '["assets\/img\/media\/jahrom-self-survey-app.svg","assets\/img\/media\/shot-3.svg"]', '', '', '', '1', '2', '1', '2026-12-17 05:30:46'),
 ('4', 'offline-image-search', 'موتور جست‌وجوی آفلاین تصاویر بر اساس محتوا', 'Offline Content-Based Image Search Engine', 'جست‌وجوی تصاویر بر اساس محتوای بصری با PyTorch — کاملاً آفلاین', 'Search images by their visual content with PyTorch — fully offline', 'موتور جست‌وجوی آفلاین تصاویر بر اساس محتوای بصری؛ با PyTorch ساخته شده و کاملاً بدون نیاز به اینترنت کار می‌کند.
 
 تصاویر به بردارهای ویژگی (Embedding) تبدیل می‌شوند و جست‌وجو با مقایسه بردار تصویر کوئری و بردارهای بانک تصاویر انجام می‌شود؛ نتایج بر اساس شباهت مرتب می‌شوند.
@@ -190,7 +228,7 @@ An interesting challenge was designing multi-section questions and presenting re
 
 Images are converted into feature embeddings, and search works by comparing the query image vector against the vectors of the image bank; results are ranked by similarity.
 
-The core idea was privacy and offline usage — everything runs locally on the machine.', '["PyTorch"]', 'assets/img/media/offline-image-search.svg', '["assets\/img\/media\/offline-image-search.svg","assets\/img\/media\/shot-1.svg"]', '', '', '', '1', '3', '1', '2026-12-17 04:45:37'),
+The core idea was privacy and offline usage — everything runs locally on the machine.', '["PyTorch"]', 'assets/img/media/offline-image-search.svg', '["assets\/img\/media\/offline-image-search.svg","assets\/img\/media\/shot-1.svg"]', '', '', '', '1', '3', '1', '2026-12-17 05:30:46'),
 ('5', 'offline-audio-search', 'موتور جست‌وجوی آفلاین فایل‌های صوتی بر اساس متن وویس', 'Offline Audio Search by Voice Text', 'جست‌وجوی بین فایل‌های صوتی بر اساس متن درون وویس‌ها با PyTorch', 'Search audio files by the text inside voice recordings with PyTorch', 'موتور جست‌وجوی آفلاین فایل‌های صوتی بر اساس متن داخل وویس‌ها؛ با PyTorch پیاده‌سازی شده است.
 
 فایل‌های صوتی به متن تبدیل می‌شوند و متن‌ها ایندکس می‌شوند تا جست‌وجوی متنی بین وویس‌ها ممکن شود؛ سپس بازه مربوطه در همان فایل صوتی مشخص می‌شود.
@@ -199,7 +237,7 @@ The core idea was privacy and offline usage — everything runs locally on the m
 
 Audio files are transcribed to text and the transcripts are indexed so textual search across recordings becomes possible; the matching time range inside the audio file is then highlighted.
 
-The tool is designed to find the right moment among hours of recordings and works completely offline.', '["PyTorch"]', 'assets/img/media/offline-audio-search.svg', '["assets\/img\/media\/offline-audio-search.svg","assets\/img\/media\/shot-5.svg"]', '', '', '', '0', '4', '1', '2026-12-17 04:45:37'),
+The tool is designed to find the right moment among hours of recordings and works completely offline.', '["PyTorch"]', 'assets/img/media/offline-audio-search.svg', '["assets\/img\/media\/offline-audio-search.svg","assets\/img\/media\/shot-5.svg"]', '', '', '', '0', '4', '1', '2026-12-17 05:30:46'),
 ('6', 'media-classifier', 'دسته‌بند عکس و فیلم بر اساس دسته‌های ورودی', 'Image & Video Classifier', 'دسته‌بندی خودکار عکس و فیلم بر اساس دسته‌بندی‌های دلخواه با PyTorch', 'Automatically classify images and videos into custom categories with PyTorch', 'دسته‌بند عکس و فیلم بر اساس دسته‌بندی‌های ورودی کاربر با PyTorch؛ تصاویر و ویدیوها به‌صورت خودکار در دسته‌های تعریف‌شده مرتب می‌شوند.
 
 برای تصاویر از مدل طبقه‌بندی و برای ویدیوها از فریم‌های کلیدی استفاده می‌شود تا سرعت پردازش بالا بماند.
@@ -208,7 +246,7 @@ The tool is designed to find the right moment among hours of recordings and work
 
 Images go through a classification model while videos are sampled on key frames to keep processing fast.
 
-The output is a tidy folder structure or a CSV report, handy for organizing large media archives.', '["PyTorch"]', 'assets/img/media/media-classifier.svg', '["assets\/img\/media\/media-classifier.svg","assets\/img\/media\/shot-2.svg"]', '', '', '', '0', '5', '1', '2026-12-17 04:45:37'),
+The output is a tidy folder structure or a CSV report, handy for organizing large media archives.', '["PyTorch"]', 'assets/img/media/media-classifier.svg', '["assets\/img\/media\/media-classifier.svg","assets\/img\/media\/shot-2.svg"]', '', '', '', '0', '5', '1', '2026-12-17 05:30:46'),
 ('7', 'gps-free-drone-localization', 'تشخیص موقعیت پهپاد از تصویر هوایی بدون GPS', 'GPS-Free Drone Localization from Aerial Images', 'تعیین موقعیت پهپاد از روی تصویر هوایی بدون استفاده از GPS با OpenCV', 'Localize a drone from aerial imagery without GPS using OpenCV', 'تشخیص موقعیت پهپاد از طریق تصویر هوایی بدون استفاده از GPS؛ با OpenCV پیاده‌سازی شده است.
 
 با تطبیق الگو (Template Matching) و استخراج ویژگی‌های تصویر، موقعیت پهپاد نسبت به نقاط شناخته‌شده زمین محاسبه می‌شود.
@@ -217,7 +255,7 @@ The output is a tidy folder structure or a CSV report, handy for organizing larg
 
 Template matching and image feature extraction are used to compute the drone position relative to known ground landmarks.
 
-The method is designed for environments where GPS is unreliable and was tested experimentally on real aerial images.', '["OpenCV"]', 'assets/img/media/gps-free-drone-localization.svg', '["assets\/img\/media\/gps-free-drone-localization.svg","assets\/img\/media\/shot-3.svg"]', '', '', '', '0', '6', '1', '2026-12-17 04:45:37'),
+The method is designed for environments where GPS is unreliable and was tested experimentally on real aerial images.', '["OpenCV"]', 'assets/img/media/gps-free-drone-localization.svg', '["assets\/img\/media\/gps-free-drone-localization.svg","assets\/img\/media\/shot-3.svg"]', '', '', '', '0', '6', '1', '2026-12-17 05:30:46'),
 ('8', 'machine-simulator', 'شبیه‌ساز ماشین: از کد اسمبلی تا اجرا روی CPU', 'Machine Simulator: Assembly to CPU Execution', 'شبیه‌سازی کامل چرخه اجرای کد: از اسمبلی تا کد ماشین، RAM و اجرا روی CPU با C++', 'A full execution-cycle simulator: assembly to machine code, RAM and CPU execution in C++', 'شبیه‌ساز ماشین: از لحظه اجرای کد اسمبلی تا پاسخ؛ با C++ نوشته شده است.
 
 کد به اسمبلی تبدیل می‌شود، از روی اسمبلی با آپکدها کد ماشین تولید می‌شود، کد ماشین در RAM نوشته می‌شود و سپس توسط CPU شبیه‌سازی‌شده اجرا می‌شود.
@@ -226,7 +264,7 @@ The method is designed for environments where GPS is unreliable and was tested e
 
 Code is translated to assembly, machine code is generated from opcodes, written into simulated RAM and then executed by a simulated CPU.
 
-The project complements my compiler project and was built to understand the program execution cycle deeply.', '["C++"]', 'assets/img/media/machine-simulator.svg', '["assets\/img\/media\/machine-simulator.svg","assets\/img\/media\/shot-4.svg"]', '', '', '', '0', '7', '1', '2026-12-17 04:45:37'),
+The project complements my compiler project and was built to understand the program execution cycle deeply.', '["C++"]', 'assets/img/media/machine-simulator.svg', '["assets\/img\/media\/machine-simulator.svg","assets\/img\/media\/shot-4.svg"]', '', '', '', '0', '7', '1', '2026-12-17 05:30:46'),
 ('9', 'compiler-construction', 'ساخت کامپایلر: Lexer، Parser و ماشین مجازی', 'Compiler Construction: Lexer, Parser & VM', 'کامپایلر کامل با Lexer، Parser و ماشین مجازی اجراکننده با C++ و Dart', 'A full compiler with lexer, parser and an executing virtual machine in C++ and Dart', 'ساخت کامپایلر از مرحله تبدیل کد به زبان اسمبلی؛ شامل Lexer، Parser و حتی ماشین مجازی اجراکننده.
 
 تحلیل‌گر لغوی، تحلیل‌گر نحوی و تولید کد در این پروژه پیاده‌سازی شده و خروجی نهایی در ماشین مجازی پروژه اجرا می‌شود.
@@ -235,7 +273,7 @@ The project complements my compiler project and was built to understand the prog
 
 Lexical analysis, syntax analysis and code generation are implemented in this project, and the final output runs on the project''s own virtual machine.
 
-It complements my machine simulator; together they paint a complete picture of the journey from code to execution.', '["C++","Dart"]', 'assets/img/media/compiler-construction.svg', '["assets\/img\/media\/compiler-construction.svg","assets\/img\/media\/shot-5.svg"]', '', '', '', '0', '8', '1', '2026-12-17 04:45:37'),
+It complements my machine simulator; together they paint a complete picture of the journey from code to execution.', '["C++","Dart"]', 'assets/img/media/compiler-construction.svg', '["assets\/img\/media\/compiler-construction.svg","assets\/img\/media\/shot-5.svg"]', '', '', '', '0', '8', '1', '2026-12-17 05:30:46'),
 ('10', 'custom-linux-kernel', 'کامپایل هسته لینوکس شخصی‌سازی‌شده', 'Compiling a Customized Linux Kernel', 'پیکربندی و کامپایل هسته شخصی‌سازی‌شده لینوکس با C', 'Configuring and compiling a customized Linux kernel with C', 'کامپایل کردن هسته لینوکس شخصی‌سازی‌شده؛ انتخاب ماژول‌ها، تنظیمات و ساخت هسته با C.
 
 هسته بر اساس سخت‌افزار هدف و نیازهای پروژه پیکربندی شده و ماژول‌های غیرضروری حذف شده‌اند تا حجم و زمان بوت کاهش یابد.
@@ -244,52 +282,52 @@ It complements my machine simulator; together they paint a complete picture of t
 
 The kernel is configured for the target hardware and project needs; unnecessary modules are removed to reduce size and boot time.
 
-This project gave me a much better understanding of low-level OS layers, drivers and the boot process.', '["C","Linux"]', 'assets/img/media/custom-linux-kernel.svg', '["assets\/img\/media\/custom-linux-kernel.svg"]', '', '', '', '0', '9', '1', '2026-12-17 04:45:37'),
+This project gave me a much better understanding of low-level OS layers, drivers and the boot process.', '["C","Linux"]', 'assets/img/media/custom-linux-kernel.svg', '["assets\/img\/media\/custom-linux-kernel.svg"]', '', '', '', '0', '9', '1', '2026-12-17 05:30:46'),
 ('11', 'vajour-puzzle-solver', 'حل‌کننده پازل واجور', 'Vajour Puzzle Solver', 'اپلیکیشن حل‌کننده پازل واجور با Flutter', 'A Vajour puzzle solver app built with Flutter', 'حل‌کننده پازل واجور با Flutter؛ اپلیکیشن موبایلی که پازل را حل می‌کند و مراحل رسیدن به جواب را نشان می‌دهد.
 
 الگوریتم جست‌وجو با مرتب‌سازی هوشمند فضای حالت‌ها، سریع به جواب می‌رسد و رابط کاربری با Flutter ساخته شده است.', 'A Vajour puzzle solver built with Flutter; a mobile app that solves the puzzle and shows the steps toward the answer.
 
-The search algorithm reaches the solution quickly by smartly pruning the state space, and the UI is built with Flutter.', '["Flutter"]', 'assets/img/media/vajour-puzzle-solver.svg', '["assets\/img\/media\/vajour-puzzle-solver.svg","assets\/img\/media\/shot-6.svg"]', '', '', '', '0', '10', '1', '2026-12-17 04:45:37'),
+The search algorithm reaches the solution quickly by smartly pruning the state space, and the UI is built with Flutter.', '["Flutter"]', 'assets/img/media/vajour-puzzle-solver.svg', '["assets\/img\/media\/vajour-puzzle-solver.svg","assets\/img\/media\/shot-6.svg"]', '', '', '', '0', '10', '1', '2026-12-17 05:30:46'),
 ('12', 'nonogram-solver', 'حل‌کننده پازل نونوگرام (لوموسیتی)', 'Nonogram (Lumosity) Puzzle Solver', 'حل‌کننده پازل نونوگرام با Python — ورودی اعداد جدول، خروجی جدول کامل', 'A Python nonogram solver — clues in, solved grid out', 'حل‌کننده پازل نونوگرام (لوموسیتی) با Python؛ ورودی، اعداد کنار جدول است و خروجی، جدول کامل حل‌شده.
 
 الگوریتم با ترکیب استنتاج خطی و جست‌وجوی محدودشده، حتی پازل‌های سخت را حل می‌کند و در حالت‌های چندجوابی همه راه‌حل‌ها را پیدا می‌کند.', 'A nonogram (Lumosity) puzzle solver in Python; the clues beside the grid go in and the fully solved grid comes out.
 
-The algorithm combines line-wise deduction with bounded search, solves even hard puzzles, and in multi-solution cases finds every solution.', '["Python"]', 'assets/img/media/nonogram-solver.svg', '["assets\/img\/media\/nonogram-solver.svg"]', '', '', '', '0', '11', '1', '2026-12-17 04:45:37'),
+The algorithm combines line-wise deduction with bounded search, solves even hard puzzles, and in multi-solution cases finds every solution.', '["Python"]', 'assets/img/media/nonogram-solver.svg', '["assets\/img\/media\/nonogram-solver.svg"]', '', '', '', '0', '11', '1', '2026-12-17 05:30:46'),
 ('13', 'digikala-negative-review-finder', 'یابنده نظرات منفی محصولات دیجیکالا', 'Digikala Negative Review Finder', 'ابزاری با Flask برای استخراج و تفکیک نظرات منفی یک محصول در دیجیکالا', 'A Flask tool that extracts and separates negative reviews of a Digikala product', 'ابزاری برای یافتن نظرات منفی یک محصول در دیجیکالا با Flask؛ نظرات صفحه محصول را جمع می‌کند و منفی‌ها را جدا و خلاصه می‌کند.
 
 پردازش متن نظرات برای تفکیک مثبت/منفی انجام می‌شود و خروجی به شکل فهرستی قابل مرور نمایش داده می‌شود تا تصمیم خرید راحت‌تر شود.', 'A Flask tool for finding negative reviews of a Digikala product; it collects the product-page reviews, separates the negative ones and summarizes them.
 
-Review text is processed for positive/negative classification and the output is a browsable list that makes buying decisions easier.', '["Flask","Python"]', 'assets/img/media/digikala-negative-review-finder.svg', '["assets\/img\/media\/digikala-negative-review-finder.svg"]', '', '', '', '0', '12', '1', '2026-12-17 04:45:37'),
+Review text is processed for positive/negative classification and the output is a browsable list that makes buying decisions easier.', '["Flask","Python"]', 'assets/img/media/digikala-negative-review-finder.svg', '["assets\/img\/media\/digikala-negative-review-finder.svg"]', '', '', '', '0', '12', '1', '2026-12-17 05:30:46'),
 ('14', 'time-locked-files', 'سیستم قفل‌گذاری زمان‌دار فایل‌ها', 'Time-Locked File System', 'قفل‌گذاری زمان‌دار فایل‌ها با Python — تا موعد مقرر بازگشایی ممکن نیست', 'Time-locked file protection in Python — files stay locked until the set moment', 'سیستم قفل‌گذاری زمان‌دار فایل‌ها با Python؛ فایل‌ها تا رسیدن زمان مشخص‌شده باز نمی‌شوند.
 
 رمزنگاری فایل با کلیدی وابسته به زمان انجام می‌شود و تا پیش از موعد مقرر، بازگشایی ممکن نیست. برای زمان‌بندی از ابزارهای سیستمی استفاده شده است.', 'A time-locked file protection system in Python; files cannot be opened until the specified time arrives.
 
-Files are encrypted with a time-dependent key, so unlocking before the deadline is not possible. System scheduling facilities are used for timing.', '["Python"]', 'assets/img/media/time-locked-files.svg', '["assets\/img\/media\/time-locked-files.svg"]', '', '', '', '0', '13', '1', '2026-12-17 04:45:37'),
+Files are encrypted with a time-dependent key, so unlocking before the deadline is not possible. System scheduling facilities are used for timing.', '["Python"]', 'assets/img/media/time-locked-files.svg', '["assets\/img\/media\/time-locked-files.svg"]', '', '', '', '0', '13', '1', '2026-12-17 05:30:46'),
 ('15', 'bank-management-pyqt', 'نرم‌افزار مدیریت بانک با PyQt', 'Bank Management App with PyQt', 'پروژه مدیریت بانک با تاکید بر رابط کاربری در PyQt', 'A bank management project with a strong focus on UI in PyQt', 'پروژه ساده مدیریت بانک با تاکید بر UI در PyQt؛ شامل حساب‌ها، تراکنش‌ها و گزارش‌های ساده.
 
 تمرکز اصلی پروژه روی طراحی رابط کاربری بود: جدول‌های تمیز، فرم‌های اعتبارسنجی‌شده و جریان‌های کاری روان برای انجام تراکنش‌ها.', 'A simple bank management project with a strong UI focus in PyQt; it covers accounts, transactions and simple reports.
 
-The main focus of the project was UI design: clean tables, validated forms and smooth workflows for performing transactions.', '["PyQt","Python"]', 'assets/img/media/bank-management-pyqt.svg', '["assets\/img\/media\/bank-management-pyqt.svg","assets\/img\/media\/shot-6.svg"]', '', '', '', '0', '14', '1', '2026-12-17 04:45:37'),
+The main focus of the project was UI design: clean tables, validated forms and smooth workflows for performing transactions.', '["PyQt","Python"]', 'assets/img/media/bank-management-pyqt.svg', '["assets\/img\/media\/bank-management-pyqt.svg","assets\/img\/media\/shot-6.svg"]', '', '', '', '0', '14', '1', '2026-12-17 05:30:46'),
 ('16', 'file-tagging-tools', 'ابزار تغییر نام و برچسب‌گذاری فایل‌ها', 'File Renaming & Tagging Tools', 'ابزارهای تغییر نام و سهل‌الوصول برای برچسب‌زنی به فایل‌ها با PyQt', 'Renaming and accessibility tools for tagging files, built with PyQt', 'ابزار تغییر نام و ابزارهای سهل‌الوصول برای برچسب‌زنی به فایل‌ها با PyQt؛ تغییر نام گروهی با الگو و افزودن برچسب به فایل‌ها.
 
 رابط کاربری برای دسترسی راحت طراحی شده و پیش‌نمایش تغییرات قبل از اعمال نشان داده می‌شود.', 'A PyQt tool for renaming files and making them easier to access through tagging; it does pattern-based bulk renaming and adds labels to files.
 
-The UI is designed for easy access and shows a preview of changes before applying them.', '["PyQt","Python"]', 'assets/img/media/file-tagging-tools.svg', '["assets\/img\/media\/file-tagging-tools.svg"]', '', '', '', '0', '15', '1', '2026-12-17 04:45:37'),
+The UI is designed for easy access and shows a preview of changes before applying them.', '["PyQt","Python"]', 'assets/img/media/file-tagging-tools.svg', '["assets\/img\/media\/file-tagging-tools.svg"]', '', '', '', '0', '15', '1', '2026-12-17 05:30:46'),
 ('17', 'jalali-timeline-shortcuts', 'شورتکات‌های خط زمان تقویم شمسی', 'Jalali Timeline Shortcuts', 'ایجاد شورتکات بر اساس تایم‌لاین شمسی برای دسترسی راحت با Python', 'Jalali-timeline based shortcuts for easy access, built with Python', 'ایجاد شورتکات بر اساس تایم‌لاین شمسی و دسترسی راحت با Python؛ بر اساس تقویم هجری شمسی، میان‌برهایی برای فایل‌ها و رویدادها می‌سازد.
 
 تاریخ‌ها به‌صورت شمسی مدیریت می‌شوند و برای هر بازه زمانی دسترسی سریع فراهم است.', 'Creating shortcuts based on the Jalali (Solar Hijri) timeline for easy access, built with Python; it generates shortcuts for files and events according to the Solar Hijri calendar.
 
-Dates are managed in the Jalali calendar and every time range gets fast, convenient access.', '["Python"]', 'assets/img/media/jalali-timeline-shortcuts.svg', '["assets\/img\/media\/jalali-timeline-shortcuts.svg"]', '', '', '', '0', '16', '1', '2026-12-17 04:45:37'),
+Dates are managed in the Jalali calendar and every time range gets fast, convenient access.', '["Python"]', 'assets/img/media/jalali-timeline-shortcuts.svg', '["assets\/img\/media\/jalali-timeline-shortcuts.svg"]', '', '', '', '0', '16', '1', '2026-12-17 05:30:46'),
 ('18', 'compression-structure-simulator', 'شبیه‌ساز ساختار فایل در فشرده‌سازی‌های سنگین', 'File Structure Simulator under Heavy Compression', 'شبیه‌سازی رفتار ساختار فایل‌ها در فشرده‌سازی‌های سنگین و پرتعداد با Python', 'Simulating file-structure behavior under heavy, frequent compression with Python', 'شبیه‌ساز ساختار فایل در فشرده‌سازی‌های سنگین و پرتعداد با Python؛ رفتار ساختار فایل‌ها را در فشرده‌سازی‌های حجیم شبیه‌سازی و تحلیل می‌کند.
 
 خروجی پروژه، گزارشی از رفتار ساختارها است که برای انتخاب روش مناسب فشرده‌سازی کمک‌کننده است.', 'A simulator for file structures under heavy and frequent compression, built with Python; it models and analyzes how file structures behave in large-scale compression runs.
 
-The output is a behavior report that helps choose the right compression approach.', '["Python"]', 'assets/img/media/compression-structure-simulator.svg', '["assets\/img\/media\/compression-structure-simulator.svg"]', '', '', '', '0', '17', '1', '2026-12-17 04:45:37'),
+The output is a behavior report that helps choose the right compression approach.', '["Python"]', 'assets/img/media/compression-structure-simulator.svg', '["assets\/img\/media\/compression-structure-simulator.svg"]', '', '', '', '0', '17', '1', '2026-12-17 05:30:46'),
 ('19', 'upload-monitoring', 'مانیتورینگ صفحه آپلود و گزارش خطا', 'Upload Page Monitoring & Error Reporting', 'رصد صفحه آپلود و گزارش خطاها با پردازش تصویر (OpenCV)', 'Monitoring an upload page and reporting errors with computer vision (OpenCV)', 'مانیتورینگ صفحه آپلود و گزارش خطا با OpenCV؛ تغییرات صفحه آپلود به‌صورت لحظه‌ای رصد می‌شوند و خطاها گزارش می‌شوند.
 
 با پردازش تصویر، وضعیت صفحه تشخیص داده می‌شود و در صورت بروز خطا گزارش مناسب ثبت می‌گردد.', 'Upload page monitoring and error reporting with OpenCV; changes on the upload page are watched in real time and errors get reported.
 
-Computer vision detects the page state, and whenever an error appears the appropriate report is recorded.', '["OpenCV","Python"]', 'assets/img/media/upload-monitoring.svg', '["assets\/img\/media\/upload-monitoring.svg"]', '', '', '', '0', '18', '1', '2026-12-17 04:45:37');
+Computer vision detects the page state, and whenever an error appears the appropriate report is recorded.', '["OpenCV","Python"]', 'assets/img/media/upload-monitoring.svg', '["assets\/img\/media\/upload-monitoring.svg"]', '', '', '', '0', '18', '1', '2026-12-17 05:30:46');
 
 -- data: skills
 INSERT INTO `skills` (`id`, `category_fa`, `category_en`, `items_json`, `sort_order`) VALUES
@@ -344,7 +382,7 @@ In a parallel project I built a **compiler** that performs its own Lexer and Par
 
 ## Wrap up
 
-If you truly want to understand how programs run, build a small simulator or compiler — even a very simple one changes how you see every tool you use daily.', 'assets/img/media/post-machine-simulator-compiler.svg', '1', '2025-10-05 10:00:00', '2026-12-17 04:45:37'),
+If you truly want to understand how programs run, build a small simulator or compiler — even a very simple one changes how you see every tool you use daily.', 'assets/img/media/post-machine-simulator-compiler.svg', '1', '2025-10-05 10:00:00', '2026-12-17 05:30:46'),
 ('2', 'offline-ml-search', 'جست‌وجوی آفلاین با یادگیری ماشین: تصویر، صوت و دسته‌بندی', 'Offline ML Search: images, audio and classification', 'سه پروژه با PyTorch: موتور جست‌وجوی تصاویر بر اساس محتوا، جست‌وجوی فایل‌های صوتی بر اساس متن وویس و دسته‌بند عکس و فیلم.', 'Three projects with PyTorch: a content-based image search engine, audio search by voice text, and an image & video classifier.', '## چرا آفلاین؟
 
 بیشتر ابزارهای جست‌وجو به اینترنت وابسته‌اند؛ نه‌اینکه جست‌وجوهای ما را روی سرورهای دیگران بفرستند. ایده اصلی این سه پروژه ساده بود: جست‌وجو باید بدون اینترنت و کامل روی سیستم خود کاربر انجام شود.
@@ -381,16 +419,16 @@ The third project is an image and video classifier: media is sorted automaticall
 
 ## Wrap up
 
-Semantic search and ML models are not cloud-only; with the right tools and some patience, all of this runs on our own machines — faster, more private and with zero internet cost.', 'assets/img/media/post-offline-ml-search.svg', '1', '2025-11-20 09:30:00', '2026-12-17 04:45:37');
+Semantic search and ML models are not cloud-only; with the right tools and some patience, all of this runs on our own machines — faster, more private and with zero internet cost.', 'assets/img/media/post-offline-ml-search.svg', '1', '2025-11-20 09:30:00', '2026-12-17 05:30:46');
 
 -- data: photos
 INSERT INTO `photos` (`id`, `title_fa`, `title_en`, `image`, `sort_order`, `created_at`) VALUES
-('1', 'داشبورد سامانه ژتون دانشگاه جهرم', 'Jahrom meal-ticket dashboard', 'assets/img/media/shot-1.svg', '0', '2026-12-17 04:45:37'),
-('2', 'اپلیکیشن نظرسنجی سلف', 'Self-survey mobile app', 'assets/img/media/shot-2.svg', '1', '2026-12-17 04:45:37'),
-('3', 'خروجی مدل تشخیص تومور مغزی', 'Brain tumor model output', 'assets/img/media/shot-3.svg', '2', '2026-12-17 04:45:37'),
-('4', 'نمونه جست‌وجوی تصویر آفلاین', 'Offline image search sample', 'assets/img/media/shot-4.svg', '3', '2026-12-17 04:45:37'),
-('5', 'ترمینال و ابزارهای توسعه', 'Terminal and dev tools', 'assets/img/media/shot-5.svg', '4', '2026-12-17 04:45:37'),
-('6', 'پنل مدیریت پروژه‌ها', 'Projects admin panel', 'assets/img/media/shot-6.svg', '5', '2026-12-17 04:45:37');
+('1', 'داشبورد سامانه ژتون دانشگاه جهرم', 'Jahrom meal-ticket dashboard', 'assets/img/media/shot-1.svg', '0', '2026-12-17 05:30:46'),
+('2', 'اپلیکیشن نظرسنجی سلف', 'Self-survey mobile app', 'assets/img/media/shot-2.svg', '1', '2026-12-17 05:30:46'),
+('3', 'خروجی مدل تشخیص تومور مغزی', 'Brain tumor model output', 'assets/img/media/shot-3.svg', '2', '2026-12-17 05:30:46'),
+('4', 'نمونه جست‌وجوی تصویر آفلاین', 'Offline image search sample', 'assets/img/media/shot-4.svg', '3', '2026-12-17 05:30:46'),
+('5', 'ترمینال و ابزارهای توسعه', 'Terminal and dev tools', 'assets/img/media/shot-5.svg', '4', '2026-12-17 05:30:46'),
+('6', 'پنل مدیریت پروژه‌ها', 'Projects admin panel', 'assets/img/media/shot-6.svg', '5', '2026-12-17 05:30:46');
 
 -- data: tracks
 INSERT INTO `tracks` (`id`, `title_fa`, `title_en`, `artist`, `cover`, `url`, `sort_order`) VALUES

@@ -37,6 +37,9 @@ if (($config['driver'] ?? 'mysql') === 'mysql' && empty($config['db']['name'])) 
     exit('Invalid config file (missing database name). Please reinstall.');
 }
 
+// Secret pepper used for hashing visitor ids (privacy: raw IPs are never stored).
+define('APP_SECRET', (string)($config['app_secret'] ?? 'macportfo-default-secret'));
+
 // --- Error reporting (off in production) -----------------------------------
 ini_set('display_errors', '0');
 error_reporting(E_ALL);
@@ -60,6 +63,8 @@ try {
         Schema::migrate();
         Schema::seed();
     }
+    // Versioned upgrades for existing installations (idempotent, cheap no-op afterwards).
+    Schema::upgrade();
 } catch (Throwable $e) {
     http_response_code(500);
     header('Content-Type: text/html; charset=utf-8');

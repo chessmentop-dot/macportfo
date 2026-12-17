@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = Database::lastId();
         admin_flash('نوشته جدید ساخته شد.');
     }
-    redirect('post_edit.php?id=' . $id);
+    redirect('post_edit?id=' . $id);
 }
 
 admin_head($id ? 'ویرایش نوشته' : 'نوشته جدید', 'posts');
@@ -70,7 +70,7 @@ $published = $row && $row['published_at'] ? substr((string)$row['published_at'],
 ?>
 <div class="main-head">
   <h1><?= $id ? 'ویرایش نوشته' : 'نوشته جدید' ?></h1>
-  <div class="actions"><a class="btn" href="posts.php">بازگشت</a></div>
+  <div class="actions"><a class="btn" href="posts">بازگشت</a></div>
 </div>
 
 <form method="post" enctype="multipart/form-data">

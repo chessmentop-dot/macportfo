@@ -625,7 +625,7 @@
       btn.disabled = true;
       btn.textContent = M.sending;
       try {
-        const res = await fetch(url("api/index.php"), {
+        const res = await fetch(url("api"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "contact", name, email, subject, message }),

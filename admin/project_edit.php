@@ -94,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = Database::lastId();
         admin_flash('پروژه جدید ساخته شد.');
     }
-    redirect('project_edit.php?id=' . $id);
+    redirect('project_edit?id=' . $id);
 }
 
 admin_head($id ? 'ویرایش پروژه' : 'پروژه جدید', 'projects');
@@ -105,8 +105,8 @@ $images = $row ? (json_decode((string)$row['images_json'], true) ?: []) : [];
 <div class="main-head">
   <h1><?= $id ? 'ویرایش پروژه' : 'پروژه جدید' ?></h1>
   <div class="actions">
-    <a class="btn" href="projects.php">بازگشت به فهرست</a>
-    <?php if ($id): ?><a class="btn" href="../index.php" target="_blank">مشاهده در سایت ↗</a><?php endif; ?>
+    <a class="btn" href="projects">بازگشت به فهرست</a>
+    <?php if ($id): ?><a class="btn" href="../" target="_blank">مشاهده در سایت ↗</a><?php endif; ?>
   </div>
 </div>
 

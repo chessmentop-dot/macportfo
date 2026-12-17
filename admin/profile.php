@@ -77,7 +77,7 @@ function profile_form_save(): void
     }
 
     admin_flash('پروفایل با موفقیت ذخیره شد.');
-    redirect('profile.php');
+    redirect('profile');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

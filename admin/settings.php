@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         setting_set('default_wallpaper', trim((string)$_POST['default_wallpaper']) ?: 'sonoma');
         setting_set('default_lang', ($_POST['default_lang'] ?? 'fa') === 'en' ? 'en' : 'fa');
         admin_flash('تنظیمات ذخیره شد.');
-        redirect('settings.php');
+        redirect('settings');
     }
 
     if ($act === 'password') {
@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Database::run("UPDATE admin_users SET password_hash = ? WHERE id = ?", [password_hash($new, PASSWORD_DEFAULT), (int)$user['id']]);
             admin_flash('رمز عبور عوض شد.');
         }
-        redirect('settings.php');
+        redirect('settings');
     }
 }
 

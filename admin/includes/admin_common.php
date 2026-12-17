@@ -1,13 +1,29 @@
 <?php
 /**
- * Admin shared layout + guard.
+ * Admin shared layout + guard (+ SPA partial mode).
+ *
+ * SPA contract:
+ *  - Requests carrying header "X-Requested-With: macportfo-fetch" (or ?partial=1)
+ *    get ONLY the inner content fragment wrapped in MACPORTFO markers.
+ *  - admin/assets/admin.js swaps fragments into <main class="main"> and keeps
+ *    the address bar clean (history.pushState).
  */
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 
+/** Does the caller want a partial fragment (SPA navigation)? */
+function wants_partial(): bool
+{
+    return (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'macportfo-fetch')
+        || (($_GET['partial'] ?? '') === '1');
+}
+
 if (!admin_logged_in()) {
-    redirect('index.php');
+    if (wants_partial()) {
+        json_out(['ok' => false, 'auth' => false], 401);
+    }
+    redirect('index');
 }
 
 function admin_flash(?string $msg = null, string $type = 'ok')
@@ -30,23 +46,49 @@ function unread_messages_count(): int
     }
 }
 
+/** Map an admin page file name to its sidebar key. */
+function admin_page_key(string $script): string
+{
+    $map = [
+        'dashboard' => 'dashboard', 'profile' => 'profile', 'projects' => 'projects',
+        'project_edit' => 'projects', 'skills' => 'skills', 'experience' => 'experience',
+        'posts' => 'posts', 'post_edit' => 'posts', 'photos' => 'photos',
+        'music' => 'music', 'messages' => 'messages', 'settings' => 'settings',
+        'import_export' => 'io',
+    ];
+    $base = strtolower(pathinfo($script, PATHINFO_FILENAME));
+    return $map[$base] ?? '';
+}
+
 function admin_head(string $title, string $active = ''): void
 {
+    $partial = wants_partial();
     $flash = admin_flash();
     $unread = unread_messages_count();
+
+    if ($partial) {
+        echo "\n<!--MACPORTFO-MAIN-START-->\n";
+        echo '<template data-spa-meta data-page="' . e($active) . '" data-unread="' . (int)$unread
+            . '" data-title="' . e($title . ' — پنل مدیریت') . '"></template>';
+        if ($flash) {
+            echo '<div class="alert ' . e($flash['type']) . '">' . e($flash['msg']) . '</div>';
+        }
+        return;
+    }
+
     $me = Database::one("SELECT username, last_login_at FROM admin_users WHERE id = ?", [(int)$_SESSION['admin_id']]);
     $links = [
-        ['dashboard.php', 'dashboard', 'داشبورد'],
-        ['profile.php', 'profile', 'درباره من و پروفایل'],
-        ['projects.php', 'projects', 'پروژه‌ها'],
-        ['skills.php', 'skills', 'مهارت‌ها'],
-        ['experience.php', 'experience', 'تحصیلات و سوابق'],
-        ['posts.php', 'posts', 'بلاگ'],
-        ['photos.php', 'photos', 'گالری عکس'],
-        ['music.php', 'music', 'موسیقی'],
-        ['messages.php', 'messages', 'پیام‌ها'],
-        ['settings.php', 'settings', 'تنظیمات سایت'],
-        ['import_export.php', 'io', 'ایمپورت / اکسپورت'],
+        ['dashboard', 'داشبورد'],
+        ['profile', 'درباره من و پروفایل'],
+        ['projects', 'پروژه‌ها'],
+        ['skills', 'مهارت‌ها'],
+        ['experience', 'تحصیلات و سوابق'],
+        ['posts', 'بلاگ'],
+        ['photos', 'گالری عکس'],
+        ['music', 'موسیقی'],
+        ['messages', 'پیام‌ها'],
+        ['settings', 'تنظیمات سایت'],
+        ['import_export', 'ایمپورت / اکسپورت'],
     ];
     ?>
 <!doctype html>
@@ -64,16 +106,16 @@ function admin_head(string $title, string $active = ''): void
   <aside class="sidebar">
     <div class="brand"><span class="dot"></span> پنل مدیریت پورتفولیو</div>
     <div class="side-sec">محتوا</div>
-    <?php foreach ($links as $i => [$href, $key, $label]): if ($key === 'messages'): ?>
-      <a class="side-link <?= $active === $key ? 'active' : '' ?>" href="<?= e($href) ?>">
-        پیام‌ها <?= $unread ? '<span class="badge">' . $unread . '</span>' : '' ?>
+    <?php foreach ($links as [$key, $label]): if ($key === 'messages'): ?>
+      <a class="side-link <?= $active === $key ? 'active' : '' ?>" href="<?= e(url('admin/' . $key)) ?>" data-page="<?= e($key) ?>">
+        <?= e($label) ?> <?= $unread ? '<span class="badge">' . $unread . '</span>' : '' ?>
       </a>
     <?php else: ?>
-      <a class="side-link <?= $active === $key ? 'active' : '' ?>" href="<?= e($href) ?>"><?= e($label) ?></a>
+      <a class="side-link <?= $active === $key ? 'active' : '' ?>" href="<?= e(url('admin/' . $key)) ?>" data-page="<?= e($key) ?>"><?= e($label) ?></a>
     <?php endif; endforeach; ?>
     <div class="side-sec">ادمین</div>
-    <a class="side-link" href="../index.php" target="_blank">مشاهده سایت ↗</a>
-    <a class="side-link" href="logout.php">خروج (<?= e($me['username'] ?? '') ?>)</a>
+    <a class="side-link" href="<?= e(url()) ?>" target="_blank">مشاهده سایت ↗</a>
+    <a class="side-link" href="<?= e(url('admin/logout')) ?>">خروج (<?= e($me['username'] ?? '') ?>)</a>
     <div class="side-foot">
       <div>macOS-style Portfolio · PHP + MySQL</div>
     </div>
@@ -87,9 +129,14 @@ function admin_head(string $title, string $active = ''): void
 
 function admin_foot(): void
 {
+    if (wants_partial()) {
+        echo "\n<!--MACPORTFO-MAIN-END-->\n";
+        return;
+    }
     ?>
   </main>
 </div>
+<script src="assets/admin.js"></script>
 </body>
 </html>
     <?php

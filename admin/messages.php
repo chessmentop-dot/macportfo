@@ -13,12 +13,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($act === 'delete' && $id) {
         Database::run("DELETE FROM messages WHERE id = ?", [$id]);
         admin_flash('پیام حذف شد.');
-        redirect('messages.php');
+        redirect('messages');
     }
     if ($act === 'delete_all_read') {
         Database::run("DELETE FROM messages WHERE is_read = 1");
         admin_flash('پیام‌های خوانده‌شده حذف شدند.');
-        redirect('messages.php');
+        redirect('messages');
     }
 }
 
@@ -46,7 +46,7 @@ admin_head('پیام‌ها', 'messages');
 <?php if ($msg): ?>
 <div class="card">
   <div class="toolbar-row" style="margin-bottom:12px">
-    <a class="btn small" href="messages.php">← بازگشت به فهرست</a>
+    <a class="btn small" href="messages">← بازگشت به فهرست</a>
     <span class="spacer"></span>
     <a class="btn small primary" href="mailto:<?= e($msg['email']) ?>?subject=<?= rawurlencode('Re: ' . (string)$msg['subject']) ?>">پاسخ با ایمیل</a>
     <form method="post" onsubmit="return confirm('حذف شود؟')">
@@ -74,7 +74,7 @@ admin_head('پیام‌ها', 'messages');
       <td dir="ltr"><?= e($r['email']) ?></td>
       <td><?= e($r['subject'] ?: '—') ?></td>
       <td class="muted"><?= e($r['created_at']) ?></td>
-      <td><a class="btn small <?= $r['is_read'] ? '' : 'primary' ?>" href="messages.php?view=<?= (int)$r['id'] ?>">مشاهده</a></td>
+      <td><a class="btn small <?= $r['is_read'] ? '' : 'primary' ?>" href="messages?view=<?= (int)$r['id'] ?>">مشاهده</a></td>
     </tr>
     <?php endforeach; ?>
   </table>

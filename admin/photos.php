@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Database::run("DELETE FROM photos WHERE id = ?", [(int)$_POST['id']]);
         admin_flash('عکس حذف شد.');
     }
-    redirect('photos.php');
+    redirect('photos');
 }
 
 $rows = Database::all("SELECT * FROM photos ORDER BY sort_order ASC, id ASC");

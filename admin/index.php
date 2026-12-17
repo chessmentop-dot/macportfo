@@ -7,7 +7,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/app/bootstrap.php';
 
 if (admin_logged_in()) {
-    redirect('dashboard.php');
+    redirect('dashboard');
 }
 
 $err = '';
@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$locked) {
         $_SESSION['admin_id'] = (int)$user['id'];
         login_reset_attempts();
         Database::run("UPDATE admin_users SET last_login_at = ? WHERE id = ?", [date('Y-m-d H:i:s'), (int)$user['id']]);
-        redirect('dashboard.php');
+        redirect('dashboard');
     }
     login_attempt_failed();
     $err = 'نام کاربری یا رمز عبور اشتباه است.';
@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$locked) {
       <button class="btn primary" type="submit" style="width:100%; justify-content:center">ورود</button>
     </form>
     <p class="muted" style="margin:14px 0 0; text-align:center">
-      <a href="../index.php" target="_blank">مشاهده سایت ↗</a>
+      <a href="../" target="_blank">مشاهده سایت ↗</a>
     </p>
   </div>
 </div>

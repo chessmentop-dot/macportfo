@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
-    redirect('projects.php');
+    redirect('projects');
 }
 
 $rows = Database::all("SELECT * FROM projects ORDER BY sort_order ASC, id ASC");
@@ -50,7 +50,7 @@ admin_head('پروژه‌ها', 'projects');
 <div class="main-head">
   <h1>پروژه‌ها (<?= count($rows) ?>)</h1>
   <div class="actions">
-    <a class="btn primary" href="project_edit.php">+ پروژه جدید</a>
+    <a class="btn primary" href="project_edit">+ پروژه جدید</a>
   </div>
 </div>
 
@@ -83,7 +83,7 @@ admin_head('پروژه‌ها', 'projects');
       </td>
       <td>
         <div class="toolbar-row">
-          <a class="btn small" href="project_edit.php?id=<?= (int)$r['id'] ?>">ویرایش</a>
+          <a class="btn small" href="project_edit?id=<?= (int)$r['id'] ?>">ویرایش</a>
           <form method="post">
             <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="act" value="toggle">
             <button class="btn small green"><?= $r['status'] ? 'پنهان' : 'نمایش' ?></button>

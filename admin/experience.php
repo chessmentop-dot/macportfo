@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
-    redirect('experience.php');
+    redirect('experience');
 }
 
 $rows = Database::all("SELECT * FROM experience ORDER BY sort_order ASC, id ASC");

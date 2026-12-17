@@ -147,7 +147,7 @@ function admin_logged_in(): bool
 function require_admin(): void
 {
     if (!admin_logged_in()) {
-        header('Location: ' . url('admin/index.php'));
+        header('Location: ' . url('admin'));
         exit;
     }
 }
@@ -286,6 +286,12 @@ function client_ip(): string
 
 function redirect(string $to): void
 {
-    header('Location: ' . $to);
+    // Absolute URL or server-absolute path → use as-is.
+    if (preg_match('#^(https?:)?//#i', $to) || str_starts_with($to, '/')) {
+        header('Location: ' . $to);
+        exit;
+    }
+    // Relative admin target ("dashboard", "post_edit?id=3") → base-aware clean URL.
+    header('Location: ' . url('admin/' . $to));
     exit;
 }

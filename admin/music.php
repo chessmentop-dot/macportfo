@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Database::run("DELETE FROM tracks WHERE id = ?", [(int)$_POST['id']]);
         admin_flash('آهنگ حذف شد.');
     }
-    redirect('music.php');
+    redirect('music');
 }
 
 $rows = Database::all("SELECT * FROM tracks ORDER BY sort_order ASC, id ASC");

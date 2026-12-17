@@ -25,6 +25,25 @@ RedirectMatch 404 ^(?!.*/(assets|api|admin|uploads)(/|$)).*/(config|app|data)/.*
 # block direct access to data dir
 RedirectMatch 404 ^.*/data/.*$
 
+# ── Clean URLs: no ".php" in the address bar ──────────────────────────
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # 1) /index.php and /admin/index.php → "/" and "/admin/"
+  RewriteCond %{THE_REQUEST} \s([^\s?]*)/index(\.php)?[\s?] [NC]
+  RewriteRule ^ %1/ [R=301,L]
+
+  # 2) any direct ".php" request → clean URL (external 301)
+  RewriteCond %{THE_REQUEST} \s([^\s?]*)\.php[\s?] [NC]
+  RewriteRule ^ %1 [R=301,L]
+
+  # 3) internally map clean URL ("/admin/projects") to the PHP file
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_FILENAME}.php -f
+  RewriteRule ^(.+)$ $1.php [L]
+</IfModule>
+
 # ── Optional: pretty 404 → home
 # ErrorDocument 404 /index.php
 

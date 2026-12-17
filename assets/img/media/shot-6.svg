@@ -9,31 +9,18 @@
   <rect x="28" y="176" width="160" height="14" rx="7" fill="#232940"/>
   <rect x="28" y="206" width="140" height="14" rx="7" fill="#232940"/>
   <rect x="28" y="236" width="165" height="14" rx="7" fill="#232940"/>
-<text x="270" y="760" font-family="sans-serif" font-size="22" fill="#5d6580">Orders table</text>
+<text x="270" y="760" font-family="sans-serif" font-size="22" fill="#5d6580">Projects Admin Panel</text>
 
-  <rect x="270" y="200" width="890" height="60" rx="12" fill="#1f2538"/>
-  <circle cx="320" cy="230" r="18" fill="#3a4363"/>
-  <rect x="360" y="222" width="180" height="14" rx="7" fill="#3a4363"/>
-  <rect x="600" y="222" width="120" height="14" rx="7" fill="#2f374f"/>
-  <rect x="780" y="222" width="90" height="18" rx="9" fill="#2f374f"/>
-  <rect x="270" y="276" width="890" height="60" rx="12" fill="#1f2538"/>
-  <circle cx="320" cy="306" r="18" fill="#3a4363"/>
-  <rect x="360" y="298" width="180" height="14" rx="7" fill="#3a4363"/>
-  <rect x="600" y="298" width="120" height="14" rx="7" fill="#2f374f"/>
-  <rect x="780" y="298" width="90" height="18" rx="9" fill="#2f374f"/>
-  <rect x="270" y="352" width="890" height="60" rx="12" fill="#1f2538"/>
-  <circle cx="320" cy="382" r="18" fill="#3a4363"/>
-  <rect x="360" y="374" width="180" height="14" rx="7" fill="#3a4363"/>
-  <rect x="600" y="374" width="120" height="14" rx="7" fill="#2f374f"/>
-  <rect x="780" y="374" width="90" height="18" rx="9" fill="#2f374f"/>
-  <rect x="270" y="428" width="890" height="60" rx="12" fill="#1f2538"/>
-  <circle cx="320" cy="458" r="18" fill="#3a4363"/>
-  <rect x="360" y="450" width="180" height="14" rx="7" fill="#3a4363"/>
-  <rect x="600" y="450" width="120" height="14" rx="7" fill="#2f374f"/>
-  <rect x="780" y="450" width="90" height="18" rx="9" fill="#2f374f"/>
-  <rect x="270" y="504" width="890" height="60" rx="12" fill="#1f2538"/>
-  <circle cx="320" cy="534" r="18" fill="#3a4363"/>
-  <rect x="360" y="526" width="180" height="14" rx="7" fill="#3a4363"/>
-  <rect x="600" y="526" width="120" height="14" rx="7" fill="#2f374f"/>
-  <rect x="780" y="526" width="90" height="18" rx="9" fill="#2f374f"/>
+  <rect x="270" y="100" width="250" height="120" rx="14" fill="#232940"/>
+  <rect x="540" y="100" width="250" height="120" rx="14" fill="#232940"/>
+  <rect x="810" y="100" width="250" height="120" rx="14" fill="#232940"/>
+  <rect x="270" y="250" width="790" height="300" rx="14" fill="#232940"/>
+  <polyline points="300,500 380,430 460,460 540,380 620,420 700,340 780,390 860,320 940,360 1020,300" fill="none" stroke="#4da3ff" stroke-width="6" stroke-linecap="round"/>
+  <rect x="270" y="580" width="380" height="180" rx="14" fill="#232940"/>
+  <rect x="290" y="690" width="40" height="46" fill="#4da3ff" rx="6"/>
+  <rect x="345" y="650" width="40" height="86" fill="#43c96b" rx="6"/>
+  <rect x="400" y="620" width="40" height="116" fill="#f6c343" rx="6"/>
+  <rect x="455" y="670" width="40" height="66" fill="#e85d5d" rx="6"/>
+  <rect x="690" y="580" width="370" height="180" rx="14" fill="#232940"/>
+  <circle cx="875" cy="670" r="60" fill="none" stroke="#43c96b" stroke-width="16" stroke-dasharray="240 120"/>
 </svg>

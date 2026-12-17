@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
-    redirect('skills.php');
+    redirect('skills');
 }
 
 $rows = Database::all("SELECT * FROM skills ORDER BY sort_order ASC, id ASC");

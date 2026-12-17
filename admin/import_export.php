@@ -119,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $data = json_decode($raw, true);
         if (!is_array($data) || ($data['_format'] ?? '') !== 'macportfo.export') {
             admin_flash('فایل معتبر نیست. کلید "_format" باید برابر "macportfo.export" باشد — فرمت را از همین صفحه ببینید.', 'err');
-            redirect('import_export.php');
+            redirect('import_export');
         }
 
         $pdo = Database::pdo();
@@ -375,7 +375,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             error_log('import failed: ' . $e->getMessage());
             admin_flash('ایمپورت ناموفق بود: ' . $e->getMessage(), 'err');
         }
-        redirect('import_export.php');
+        redirect('import_export');
     }
 }
 
@@ -454,7 +454,7 @@ admin_head('ایمپورت / اکسپورت', 'io');
 <div class="card">
   <h2>اکسپورت (بکاپ)</h2>
   <p class="muted" style="margin-bottom:12px">کل محتوای سایت — پروفایل، پروژه‌ها، مهارت‌ها، سوابق، نوشته‌ها، عکس‌ها و آهنگ‌ها — به‌صورت یک فایل JSON.</p>
-  <a class="btn primary" href="import_export.php?act=export">دانلود خروجی JSON</a>
+  <a class="btn primary" href="import_export?act=export" data-no-nav>دانلود خروجی JSON</a>
 </div>
 
 <div class="card">
@@ -474,7 +474,7 @@ admin_head('ایمپورت / اکسپورت', 'io');
       <label class="toolbar-row" style="gap:6px"><input type="radio" name="mode" value="replace"> جایگزینی کامل</label>
     </div>
     <button class="btn primary" type="submit">شروع ایمپورت</button>
-    <a class="btn" href="import_export.php?template=1" style="margin-inline-start:8px">دانلود قالب نمونه JSON</a>
+    <a class="btn" href="import_export?template=1" data-no-nav style="margin-inline-start:8px">دانلود قالب نمونه JSON</a>
   </form>
 </div>
 

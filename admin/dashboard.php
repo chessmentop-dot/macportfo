@@ -31,8 +31,8 @@ admin_head('داشبورد', 'dashboard');
 <div class="main-head">
   <h1>داشبورد</h1>
   <div class="actions">
-    <a class="btn primary" href="../index.php" target="_blank">مشاهده سایت ↗</a>
-    <a class="btn" href="import_export.php">ایمپورت / اکسپورت</a>
+    <a class="btn primary" href="../" target="_blank">مشاهده سایت ↗</a>
+    <a class="btn" href="import_export">ایمپورت / اکسپورت</a>
   </div>
 </div>
 
@@ -54,7 +54,7 @@ admin_head('داشبورد', 'dashboard');
         <td><?= e($m['name']) ?><?= $m['is_read'] ? '' : ' <span class="pill unread">جدید</span>' ?></td>
         <td><?= e($m['subject'] ?: '—') ?></td>
         <td class="muted"><?= e($m['created_at']) ?></td>
-        <td><a class="btn small" href="messages.php?view=<?= (int)$m['id'] ?>">مشاهده</a></td>
+        <td><a class="btn small" href="messages?view=<?= (int)$m['id'] ?>">مشاهده</a></td>
       </tr>
       <?php endforeach; ?>
     </table>
@@ -81,11 +81,11 @@ admin_head('داشبورد', 'dashboard');
 <div class="card">
   <h2>دسترسی سریع</h2>
   <div class="toolbar-row">
-    <a class="btn" href="project_edit.php">+ پروژه جدید</a>
-    <a class="btn" href="post_edit.php">+ نوشته جدید</a>
-    <a class="btn" href="profile.php">ویرایش پروفایل</a>
-    <a class="btn" href="settings.php">تنظیمات ظاهر</a>
-    <a class="btn" href="messages.php">صندوق پیام‌ها</a>
+    <a class="btn" href="project_edit">+ پروژه جدید</a>
+    <a class="btn" href="post_edit">+ نوشته جدید</a>
+    <a class="btn" href="profile">ویرایش پروفایل</a>
+    <a class="btn" href="settings">تنظیمات ظاهر</a>
+    <a class="btn" href="messages">صندوق پیام‌ها</a>
   </div>
 </div>
 <?php admin_foot(); ?>

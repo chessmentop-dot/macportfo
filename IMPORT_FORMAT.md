@@ -19,7 +19,7 @@
 ```json
 {
   "_format": "macportfo.export",
-  "_version": 1,
+  "_version": 2,
   "_exported_at": "2026-12-17T09:30:00+03:30",
 
   "profile":   { },
@@ -28,7 +28,9 @@
   "experience":[ ],
   "posts":     [ ],
   "photos":    [ ],
-  "tracks":    [ ]
+  "tracks":    [ ],
+  "desktop":   { },
+  "files":     [ ]
 }
 ```
 
@@ -129,6 +131,37 @@
 ]
 ```
 
+## 8) `desktop` — ویجت‌ها، چیدمان داک و فایل‌های دسکتاپ
+
+این بخش در نسخهٔ ۲ فرمت اضافه شده است. در صفحهٔ ایمپورت/اکسپورت، فرم «ایمپورت بخش دسکتاپ» فقط همین بخش و `files` را اعمال می‌کند.
+
+| کلید | نوع | توضیح |
+|---|---|---|
+| `hero_title_fa` / `hero_title_en` | string | عنوان کادر خوش‌آمد روی دسکتاپ |
+| `hero_text_fa` / `hero_text_en` | string | متن کادر خوش‌آمد |
+| `hero_name_fa` / `hero_name_en` | string | نام داخل کادر معرفی |
+| `hero_welcome_fa` / `hero_welcome_en` | string | متن خوش‌آمد کادر معرفی |
+| `hero_skills_fa` / `hero_skills_en` | string | فهرست توانایی‌ها — هر مورد یک خط (تیک سبز) |
+| `layout_dock` | string[] | چیدمان Dock دسکتاپ — آیکن‌ها به ترتیب؛ `"\|"` = جداکننده |
+| `layout_mobile_home` | string[] | آیکن‌های صفحهٔ اصلی موبایل |
+| `layout_mobile_dock` | string[] | داک پایین صفحهٔ موبایل |
+| `layout_desktop_icons` | string[] | آیکن‌های روی پس‌زمینهٔ دسکتاپ؛ مقادیر ویژه: `projects`، `readme`، `resume` |
+
+شناسه‌های مجاز برنامه‌ها: `finder, safari, notes, blog, music, photos, terminal, vscode, contact, resume, settings, mail, github, telegram, trash`
+
+## 9) `files` — پوشه‌ها و یادداشت‌های Finder
+
+همان پوشه‌ها/یادداشت‌هایی که در پنل → «فایل‌ها و پوشه‌ها» می‌سازید و داخل Finder → Documents نمایش داده می‌شوند:
+
+```json
+[
+  { "id": 1, "parent_id": null, "kind": "folder", "title_fa": "پروژه‌های شخصی", "title_en": "Personal Projects", "body_fa": "", "body_en": "" },
+  { "id": 2, "parent_id": 1,    "kind": "note",   "title_fa": "ایده‌ها", "title_en": "ideas.txt", "body_fa": "متن یادداشت", "body_en": "Note body" }
+]
+```
+
+ایمپورت این بخش همیشه کل جدول را جایگزین می‌کند (فایل‌های دسکتاپ کم‌حجم و ترتیب‌پذیرند).
+
 ---
 
 ## حالت‌های ایمپورت
@@ -151,7 +184,7 @@
 ```json
 {
   "_format": "macportfo.export",
-  "_version": 1,
+  "_version": 2,
   "profile": {
     "name_fa": "سارا محمدی", "name_en": "Sara Mohammadi",
     "initials": "SM",

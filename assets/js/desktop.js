@@ -41,9 +41,15 @@
   ];
   window.APP_BY_ID = Object.fromEntries(APPS.map((a) => [a.id, a]));
 
-  const DOCK_LAYOUT = ["finder", "safari", "notes", "blog", "music", "photos", "terminal", "vscode", "contact", "resume", "settings", "|", "mail", "github", "telegram", "|", "trash"];
-  const MOBILE_HOME = ["safari", "blog", "notes", "music", "photos", "finder", "terminal", "vscode", "resume", "settings", "github", "telegram", "mail", "contact", "trash"];
-  const MOBILE_DOCK = ["safari", "notes", "contact", "mail"];
+  // Layouts are admin-editable (panel → "Apps & Dock"); fall back to defaults.
+  const DOCK_LAYOUT = Array.isArray(SITE.dockLayout) && SITE.dockLayout.length
+    ? SITE.dockLayout : ["finder", "safari", "notes", "blog", "music", "photos", "terminal", "vscode", "contact", "resume", "settings", "|", "mail", "github", "telegram", "|", "trash"];
+  const MOBILE_HOME = Array.isArray(SITE.mobileHome) && SITE.mobileHome.length
+    ? SITE.mobileHome : ["safari", "blog", "notes", "music", "photos", "finder", "terminal", "vscode", "resume", "settings", "github", "telegram", "mail", "contact", "trash"];
+  const MOBILE_DOCK = Array.isArray(SITE.mobileDock) && SITE.mobileDock.length
+    ? SITE.mobileDock : ["safari", "notes", "contact", "mail"];
+  const DESKTOP_ICONS = Array.isArray(SITE.desktopIcons) && SITE.desktopIcons.length
+    ? SITE.desktopIcons : ["projects", "readme", "resume"];
 
   const WIN_DEFAULTS = {
     finder:   { w: 720, h: 480 },
@@ -172,11 +178,84 @@
   };
   window.Wallpaper = Wallpaper;
 
+  /* ── Mobile history navigation ────────────────────────────────────────
+     On phones the browser back button must NEVER leave the site: opening a
+     window (or drilling into an app view) pushes a history entry, and back
+     pops one — closing the window / returning to the previous in-app view.
+     When the virtual stack is empty, back re-anchors the home entry.       */
+  const MNav = {
+    stack: [],        // frames pushed after the home anchor
+    expectPop: false, // set when WE call history.back() ourselves
+
+    init() {
+      if (!isMobile()) return;
+      try {
+        history.replaceState({ mp: "base" }, "");
+        history.pushState({ mp: "home" }, "");
+      } catch {}
+      window.addEventListener("popstate", () => this.onPop());
+    },
+
+    push(frame) {
+      if (!isMobile()) return;
+      this.stack.push(frame);
+      try { history.pushState({ mp: "nav" }, ""); } catch {}
+    },
+
+    /** A view opened inside a window (article, project detail, folder…) */
+    pushView(recId, onPop) {
+      this.push({ type: "view", recId, onPop });
+    },
+
+    /** In-app back buttons: consume the top view frame of this window. */
+    viewBack(recId) {
+      if (!isMobile() || !this.stack.length) return false;
+      const top = this.stack[this.stack.length - 1];
+      if (!top || top.type !== "view" || top.recId !== recId) return false;
+      this.stack.pop();
+      this.expectPop = true;
+      try { history.back(); } catch {}
+      if (typeof top.onPop === "function") top.onPop();
+      return true;
+    },
+
+    /** UI-initiated window close: keep browser history in sync. */
+    syncClose(recId) {
+      if (!isMobile() || !this.stack.length) return;
+      const top = this.stack[this.stack.length - 1];
+      if (!top || top.type !== "win" || (recId && top.recId !== recId)) return;
+      this.stack.pop();
+      this.expectPop = true;
+      try { history.back(); } catch {}
+    },
+
+    onPop() {
+      if (this.expectPop) { this.expectPop = false; return; }
+      const frame = this.stack.pop();
+      if (frame) {
+        if (frame.type === "win") {
+          const rec = Win.byId(frame.recId);
+          if (rec) Win.close(rec, { fromPop: true });
+          else if (typeof frame.onPop === "function") frame.onPop();
+        } else if (typeof frame.onPop === "function") {
+          frame.onPop();
+        }
+      } else {
+        // Already at the desktop — keep the visitor inside the site.
+        try { history.pushState({ mp: "home" }, ""); } catch {}
+      }
+    },
+  };
+  window.MNav = MNav;
+
   /* ── Window manager ───────────────────────────────────────────────── */
   const layer = $("#windowsLayer");
   const wins = new Map(); // id -> {el, key, minimized, maximized, prevRect}
   let zTop = 100;
   let cascade = 0;
+
+  const RZ_DIRS = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
+  const RZ_MIN = { w: 320, h: 220 };
 
   const Win = {
     isOpen(key) { for (const w of wins.values()) if (w.key === key && !w.closing) return w; return null; },
@@ -197,7 +276,10 @@
 
       const elWin = el("section", "window opening");
       elWin.id = id;
-      const title = t(`windows.${key}`);
+      const title = (data && data.title) || t(`windows.${key}`);
+      const rz = isMobile()
+        ? ""
+        : RZ_DIRS.map((d) => `<div class="win-resize rz-${d}" data-rz="${d}"></div>`).join("");
       elWin.innerHTML = `
         <div class="win-titlebar draggable">
           <div class="tl-group">
@@ -210,7 +292,7 @@
           <span class="win-titlebar-spacer"></span>
         </div>
         <div class="win-body"></div>
-        ${isMobile() ? "" : '<div class="win-resize"></div>'}`;
+        ${rz}`;
       layer.appendChild(elWin);
 
       const rec = { el: elWin, key, minimized: false, maximized: false, prevRect: null, data };
@@ -241,6 +323,9 @@
       if (!isMobile()) {
         this.bindDrag(rec);
         this.bindResize(rec);
+      } else {
+        // Browser back must close this window instead of leaving the site.
+        MNav.push({ type: "win", recId: id, onPop: null });
       }
       setTimeout(() => elWin.classList.remove("opening"), 260);
       this.focus(rec);
@@ -249,11 +334,21 @@
       return rec;
     },
 
-    close(rec) {
+    byId(id) { return wins.get(id) || null; },
+
+    close(rec, opts = {}) {
       if (!rec || rec.closing) return;
       rec.closing = true;
       rec.el.classList.add("closing");
       if (rec.cleanup) { try { rec.cleanup(); } catch {} }
+      if (isMobile() && !opts.fromPop) {
+        // keep browser history aligned with the closed window
+        const idx = MNav.stack.findIndex((f) => f.type === "win" && f.recId === rec.el.id);
+        if (idx !== -1) {
+          if (idx === MNav.stack.length - 1) MNav.syncClose(rec.el.id);
+          else MNav.stack.splice(idx, 1); // buried frame: drop silently
+        }
+      }
       setTimeout(() => {
         rec.el.remove();
         wins.delete(rec.el.id);
@@ -334,25 +429,36 @@
     },
 
     bindResize(rec) {
-      const h = $(".win-resize", rec.el);
-      let sx = 0, sy = 0, sw = 0, sh = 0, resizing = false;
-      h.addEventListener("pointerdown", (e) => {
-        resizing = true;
-        h.setPointerCapture(e.pointerId);
-        sx = e.clientX; sy = e.clientY;
-        sw = rec.el.offsetWidth; sh = rec.el.offsetHeight;
-        e.preventDefault();
+      // Real window feel: resize from every edge and corner.
+      $$(".win-resize", rec.el).forEach((h) => {
+        const dir = h.dataset.rz || "se";
+        let sx = 0, sy = 0, r0 = null, resizing = false;
+        h.addEventListener("pointerdown", (e) => {
+          if (rec.maximized) return;
+          resizing = true;
+          h.setPointerCapture(e.pointerId);
+          sx = e.clientX; sy = e.clientY;
+          r0 = { l: rec.el.offsetLeft, t: rec.el.offsetTop, w: rec.el.offsetWidth, h: rec.el.offsetHeight };
+          e.preventDefault();
+        });
+        h.addEventListener("pointermove", (e) => {
+          if (!resizing || !r0) return;
+          const dx = e.clientX - sx;
+          const dy = e.clientY - sy;
+          let { l, t, w, h: ht } = r0;
+          if (dir.includes("e")) w = Math.max(RZ_MIN.w, r0.w + dx);
+          if (dir.includes("s")) ht = Math.max(RZ_MIN.h, r0.h + dy);
+          if (dir.includes("w")) { w = Math.max(RZ_MIN.w, r0.w - dx); l = r0.l + (r0.w - w); }
+          if (dir.includes("n")) { ht = Math.max(RZ_MIN.h, r0.h - dy); t = r0.t + (r0.h - ht); }
+          rec.el.style.left = l + "px";
+          rec.el.style.top = t + "px";
+          rec.el.style.width = w + "px";
+          rec.el.style.height = ht + "px";
+        });
+        const up = () => { resizing = false; r0 = null; };
+        h.addEventListener("pointerup", up);
+        h.addEventListener("pointercancel", up);
       });
-      h.addEventListener("pointermove", (e) => {
-        if (!resizing) return;
-        const dx = e.clientX - sx;
-        const dy = e.clientY - sy;
-        rec.el.style.width = Math.max(320, sw + (document.dir === "rtl" ? -dx : dx)) + "px";
-        rec.el.style.height = Math.max(220, sh + dy) + "px";
-      });
-      const up = () => { resizing = false; };
-      h.addEventListener("pointerup", up);
-      h.addEventListener("pointercancel", up);
     },
 
     minimizedWindows() { return [...wins.values()].filter((w) => w.minimized); },
@@ -715,21 +821,42 @@
       d.addEventListener("dblclick", act);
       wrap.appendChild(d);
     };
-    mk(ICON("folder"), t("desktopIcons.projects"), () => Win.open("finder"));
-    mk(ICON("txt"), t("desktopIcons.readme"), () => Win.open("txtfile", { text: t("readmeTxt") }));
-    if (SITE.profile.resumeUrl) mk(ICON("resume"), t("desktopIcons.resume"), () => Win.open("resume"));
+    DESKTOP_ICONS.forEach((id) => {
+      if (id === "projects") mk(ICON("folder"), t("desktopIcons.projects"), () => Win.open("finder"));
+      else if (id === "readme") mk(ICON("txt"), t("desktopIcons.readme"), () => Win.open("txtfile", { text: t("readmeTxt") }));
+      else if (id === "resume") {
+        if (SITE.profile.resumeUrl) mk(ICON("resume"), t("desktopIcons.resume"), () => Win.open("resume"));
+      } else {
+        const app = APP_BY_ID[id];
+        if (app && !app.sep) mk(app.icon, t(`apps.${app.id}`), () => openApp(id));
+      }
+    });
   }
 
   /* ── Widgets ──────────────────────────────────────────────────────── */
   function buildWidgets() {
     const wrap = $("#widgets");
     wrap.innerHTML = "";
+    const H = SITE.hero || {};
     const hello = el("div", "widget widget-hello");
     hello.innerHTML = `
-      <div class="w-title">${esc(t("widgets.hello"))}</div>
-      <div class="w-text">${esc(t("widgets.helloText"))}</div>
+      <div class="w-title">${esc(H.title || t("widgets.hello"))}</div>
+      <div class="w-text">${esc(H.text || t("widgets.helloText"))}</div>
       ${SITE.profile.motto ? `<div class="w-text" style="margin-top:8px;opacity:.8">“${esc(SITE.profile.motto)}”</div>` : ""}`;
     wrap.appendChild(hello);
+
+    // Profile card: name, welcome message and a short abilities list —
+    // all editable from the admin panel (Desktop widgets section).
+    const card = el("div", "widget widget-profile");
+    const skills = Array.isArray(H.skills) ? H.skills : [];
+    card.innerHTML = `
+      <div class="wp-top">
+        <div class="avatar wp-avatar" style="background-image:url('${SITE.profile.photo ? esc(url(asset(SITE.profile.photo))) : ""}')">${SITE.profile.photo ? "" : esc(SITE.profile.initials)}</div>
+        <div class="w-title wp-name">${esc(H.name || SITE.profile.name)}</div>
+      </div>
+      <div class="w-text">${esc(H.welcome || "")}</div>
+      ${skills.length ? `<ul class="w-skills">${skills.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}`;
+    wrap.appendChild(card);
 
     const clock = el("div", "widget widget-clock");
     clock.innerHTML = `<div class="w-date"></div><div class="w-time"></div>`;
@@ -830,6 +957,7 @@
     initContextMenu();
     initLock();
     buildMobileHome();
+    MNav.init();
 
     document.addEventListener("mp:themechange", () => {
       Wallpaper.apply();

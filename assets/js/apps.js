@@ -8,6 +8,8 @@
 
   const { SITE, t, esc, url, asset, Win, toast } = window;
 
+  const isMobile = () => window.matchMedia("(max-width: 767px)").matches;
+
   /* ── Tiny markdown renderer (headings, bold, italic, code, lists, links, quotes) ── */
   function md(src) {
     if (!src) return "";
@@ -85,11 +87,12 @@
   const svgUri = (svgMarkup) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgMarkup);
 
   /* ── Finder ───────────────────────────────────────────────────────── */
-  const finderState = { location: "projects", project: null };
+  const finderState = { location: "projects", project: null, folder: null };
 
   function renderFinder(rec, data, body) {
     if (data && data.location) finderState.location = data.location;
     if (data && data.project) finderState.project = data.project;
+    if (data && data.folder !== undefined) finderState.folder = data.folder;
     const F = t("finder");
     body.innerHTML = `
       <aside class="app-side">
@@ -127,18 +130,7 @@
       }
 
       if (finderState.location === "documents") {
-        main.innerHTML = `<div class="finder-grid"></div>`;
-        const grid = $(".finder-grid", main);
-        if (SITE.profile.resumeUrl) {
-          const item = el("div", "finder-item");
-          item.innerHTML = `<div class="finder-file-doc">PDF</div><span>${esc(F.resume)}</span>`;
-          item.addEventListener("dblclick", () => Win.open("resume"));
-          grid.appendChild(item);
-        }
-        const about = el("div", "finder-item");
-        about.innerHTML = `<div class="finder-file-doc">TXT</div><span>${esc(F.aboutFile)}</span>`;
-        about.addEventListener("dblclick", () => Win.open("txtfile", { text: SITE.profile.summary.join("\n\n") }));
-        grid.appendChild(about);
+        drawDocuments(main, rec, draw);
         return;
       }
 
@@ -155,15 +147,57 @@
 
       // projects
       if (finderState.project) {
-        renderProjectDetail(main, finderState.project, (slug) => { finderState.project = slug; draw(); }, () => { finderState.project = null; draw(); });
+        renderProjectDetail(main, finderState.project,
+          (slug) => { finderState.project = slug; draw(); },
+          () => { if (!(isMobile() && window.MNav && MNav.viewBack(rec.el.id))) { finderState.project = null; draw(); } });
         return;
       }
-      renderProjectsGrid(main, (p) => { finderState.project = p.slug; draw(); }, () => Win.open("safari"));
+      renderProjectsGrid(main, (p) => {
+        finderState.project = p.slug;
+        if (isMobile() && window.MNav) MNav.pushView(rec.el.id, () => { finderState.project = null; draw(); });
+        draw();
+      }, () => Win.open("safari"));
     }
 
     sideItems.forEach((b) => b.addEventListener("click", () => setLoc(b.dataset.loc)));
     rec.reopen = (d) => { if (d && d.location) setLoc(d.location); };
     draw();
+  }
+
+  /** Documents section: admin-managed folders & notes (desk_files). */
+  function drawDocuments(main, rec, draw) {
+    const files = SITE.files || [];
+    const cur = finderState.folder || null;
+    const items = files.filter((f) => (f.parent || null) === cur);
+    const folders = items.filter((f) => f.kind === "folder");
+    const notes = items.filter((f) => f.kind !== "folder");
+    main.innerHTML = `
+      ${cur !== null ? `<div class="finder-crumb"><button class="btn small" data-fup>← ${esc(t("finder.back"))}</button></div>` : ""}
+      <div class="finder-grid"></div>
+      ${items.length ? "" : `<div class="finder-empty">${esc(t("finder.emptyFolder"))}</div>`}`;
+    const grid = $(".finder-grid", main);
+
+    folders.concat(notes).forEach((f) => {
+      const item = el("div", "finder-item");
+      if (f.kind === "folder") {
+        item.innerHTML = `<div class="finder-file-folder"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h6l2 2h10v12H3z"/></svg></div><span>${esc(f.title)}</span>`;
+        item.addEventListener("dblclick", () => {
+          const prev = finderState.folder;
+          finderState.folder = f.id;
+          if (isMobile() && window.MNav) MNav.pushView(rec.el.id, () => { finderState.folder = prev; draw(); });
+          draw();
+        });
+      } else {
+        item.innerHTML = `<div class="finder-file-doc">TXT</div><span>${esc(f.title)}</span>`;
+        item.addEventListener("dblclick", () => Win.open("txtfile", { text: f.body || "", title: f.title }));
+      }
+      grid.appendChild(item);
+    });
+
+    const up = $("[data-fup]", main);
+    if (up) up.addEventListener("click", () => {
+      if (!(isMobile() && window.MNav && MNav.viewBack(rec.el.id))) { finderState.folder = null; draw(); }
+    });
   }
 
   function renderProjectsGrid(main, onOpen, onSeeAll) {
@@ -242,7 +276,18 @@
     const urlText = $(".su-text", body);
 
     const nav = (view, push = true) => {
-      if (push) { safariHistory.stack = safariHistory.stack.slice(0, safariHistory.pos + 1); safariHistory.stack.push(view); safariHistory.pos++; }
+      if (push) {
+        safariHistory.stack = safariHistory.stack.slice(0, safariHistory.pos + 1);
+        safariHistory.stack.push(view); safariHistory.pos++;
+        // Mobile: a detail view opened from the grid gets a history frame so
+        // the browser back button returns to the grid instead of leaving.
+        if (view.slug && isMobile() && window.MNav) {
+          MNav.pushView(rec.el.id, () => {
+            if (safariHistory.pos > 0) { safariHistory.pos--; draw(safariHistory.stack[safariHistory.pos]); }
+            else draw({});
+          });
+        }
+      }
       draw(view);
     };
 
@@ -252,7 +297,8 @@
         : (view.filter === "featured" ? "example.com/projects/featured" : "example.com/projects");
 
       if (view.slug) {
-        renderProjectDetail(main, view.slug, (slug) => nav({ slug }), () => nav({}));
+        renderProjectDetail(main, view.slug, (slug) => nav({ slug }),
+          () => { if (!(isMobile() && window.MNav && MNav.viewBack(rec.el.id))) nav({}); });
         return;
       }
       main.innerHTML = `
@@ -287,13 +333,22 @@
 
     $$("[data-nav]", body).forEach((b) => b.addEventListener("click", () => {
       const a = b.dataset.nav;
-      if (a === "back") { if (safariHistory.pos > 0) { safariHistory.pos--; draw(safariHistory.stack[safariHistory.pos]); } }
+      if (a === "back") {
+        if (isMobile() && window.MNav && MNav.viewBack(rec.el.id)) return;
+        if (safariHistory.pos > 0) { safariHistory.pos--; draw(safariHistory.stack[safariHistory.pos]); }
+      }
       if (a === "fwd") { if (safariHistory.pos < safariHistory.stack.length - 1) { safariHistory.pos++; draw(safariHistory.stack[safariHistory.pos]); } }
       if (a === "home") nav({});
     }));
 
     rec.cleanup = () => { safariHistory.stack = []; safariHistory.pos = -1; };
-    if (data && data.project) nav({ slug: data.project });
+    if (data && data.project) {
+      // direct deep-link (Spotlight/terminal): initial view, no history frame
+      const p = SITE.projects.find((x) => x.slug === data.project);
+      safariHistory.stack = [{ slug: data.project }]; safariHistory.pos = 0;
+      if (p) renderProjectDetail(main, data.project, (slug) => nav({ slug }), () => nav({}));
+      else nav({ filter: "all" }, true);
+    }
     else if (safariHistory.pos >= 0) draw(safariHistory.stack[safariHistory.pos]);
     else nav({ filter: "all" }, true);
   }
@@ -384,12 +439,12 @@
             <div class="pi-excerpt">${esc(p.excerpt)}</div>
             <div class="pi-date">${esc(fmtDate(p.date))}</div>
           </div>`;
-        item.addEventListener("click", () => article(p));
+        item.addEventListener("click", () => article(p, { push: true }));
         wrapEl.appendChild(item);
       });
     };
 
-    const article = (p) => {
+    const article = (p, opts = {}) => {
       if (window.Track) Track.send("view_post", p.slug, "blog");
       const words = (p.body || "").split(/\s+/).length;
       const mins = Math.max(1, Math.round(words / 180));
@@ -403,7 +458,10 @@
             ${md(p.body)}
           </div>
         </div>`;
-      $(".article-back", main).addEventListener("click", list);
+      $(".article-back", main).addEventListener("click", () => {
+        if (!(isMobile() && window.MNav && MNav.viewBack(rec.el.id))) list();
+      });
+      if (opts.push && isMobile() && window.MNav) MNav.pushView(rec.el.id, list);
       main.scrollTop = 0;
     };
 
@@ -779,51 +837,218 @@
     body.appendChild(wrapEl);
   }
 
-  /* ── VS Code ──────────────────────────────────────────────────────── */
+  /* ── VS Code (Dark+ style: activity bar, tree, tabs, colored syntax) ─ */
   function renderVscode(rec, data, body) {
-    const files = {
-      "profile.json": { profile: SITE.profile, socials: SITE.socials },
-      "skills.json": SITE.skills,
-      "experience.json": SITE.experience,
-      "projects/index.json": SITE.projects.map((p) => ({ slug: p.slug, title: p.title, tags: p.tags, year: p.year })),
-      "blog/index.json": SITE.posts.map((p) => ({ slug: p.slug, title: p.title, date: p.date })),
-    };
-    const pretty = {};
-    Object.entries(files).forEach(([k, v]) => { pretty[k] = JSON.stringify(v, null, 2); });
+    rec.el.dir = "ltr"; // IDE mock: English UI, LTR, even in FA mode
 
-    function highlight(src) {
-      let s = esc(src);
-      s = s.replace(/&quot;([^&]+)&quot;(\s*:)/g, '<span class="tok-prop">"$1"</span>$2');
-      s = s.replace(/: &quot;([^&]*)&quot;/g, ': <span class="tok-str">"$1"</span>');
-      s = s.replace(/: (\d+(?:\.\d+)?)/g, ': <span class="tok-num">$1</span>');
-      s = s.replace(/: (true|false|null)/g, ': <span class="tok-key">$1</span>');
-      s = s.replace(/([{}[\],])/g, '<span class="tok-punc">$1</span>');
-      return s;
+    const escHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    /* tokenizers — line based so the gutter never desynchronizes */
+    const JSON_RX = /("(?:[^"\\]|\\.)*")(\s*:)?|-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|\b(?:true|false|null)\b|[{}\[\],]/g;
+    function hlJSON(line) {
+      let out = "", last = 0, m;
+      JSON_RX.lastIndex = 0;
+      while ((m = JSON_RX.exec(line))) {
+        out += escHtml(line.slice(last, m.index));
+        if (m[1] !== undefined) {
+          out += m[2] !== undefined
+            ? `<span class="tk-key">${escHtml(m[1])}</span>${m[2]}`
+            : `<span class="tk-str">${escHtml(m[1])}</span>`;
+        } else if (/^(true|false|null)$/.test(m[0])) out += `<span class="tk-kw">${m[0]}</span>`;
+        else if (/^[-\d]/.test(m[0])) out += `<span class="tk-num">${m[0]}</span>`;
+        else out += `<span class="tk-punc">${escHtml(m[0])}</span>`;
+        last = m.index + m[0].length;
+      }
+      return out + escHtml(line.slice(last));
     }
+
+    const JS_RX = /(\/\/[^\n]*)|('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)|\b(const|let|var|function|return|if|else|for|of|in|new|class|extends|import|export|from|await|async|try|catch|throw|typeof|this|true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b|([A-Za-z_$][\w$]*)(?=\s*\()/g;
+    function hlJS(line) {
+      let out = "", last = 0, m;
+      JS_RX.lastIndex = 0;
+      while ((m = JS_RX.exec(line))) {
+        out += escHtml(line.slice(last, m.index));
+        if (m[1]) out += `<span class="tk-com">${escHtml(m[1])}</span>`;
+        else if (m[2]) out += `<span class="tk-str">${escHtml(m[2])}</span>`;
+        else if (m[3]) out += `<span class="tk-kw">${m[3]}</span>`;
+        else if (m[4]) out += `<span class="tk-num">${m[4]}</span>`;
+        else if (m[5]) out += `<span class="tk-fn">${escHtml(m[5])}</span>`;
+        last = m.index + m[0].length;
+      }
+      return out + escHtml(line.slice(last));
+    }
+
+    function hlMD(line) {
+      const s = escHtml(line);
+      if (/^#{1,6}\s/.test(line)) return `<span class="tk-md-h">${s}</span>`;
+      if (/^\s*([-*]|\d+\.)\s/.test(line)) return `<span class="tk-md-li">${s}</span>`;
+      return s
+        .replace(/(`[^`]+`)/g, '<span class="tk-str">$1</span>')
+        .replace(/(\*\*[^*]+\*\*)/g, '<span class="tk-md-b">$1</span>');
+    }
+    const LANGS = { json: hlJSON, js: hlJS, md: hlMD };
+
+    /* virtual file system shown in the editor */
+    const readme = [
+      "# README",
+      "",
+      "This desktop **is** the portfolio — every window is a real page.",
+      "",
+      "## Files",
+      "- `src/*.json` — live content served from MySQL",
+      "- `welcome.js` — a tiny tour script",
+      "",
+      "> Edit everything from the admin panel.",
+    ].join("\n");
+    const welcomeJs = [
+      "// welcome.js — a tiny tour of this desktop",
+      "const owner = {",
+      '  name: SITE.profile.name,',
+      '  role: "Full-stack & Mobile Developer",',
+      "  apps: 14,",
+      "  coffee: Infinity,",
+      "};",
+      "",
+      "function greet(visitor) {",
+      "  // every window here is a real page of the portfolio",
+      '  const tip = "Open Projects from the dock to see my work";',
+      "  return `Hi ${visitor}! ${tip}.`;",
+      "}",
+      "",
+      "export default greet;",
+    ].join("\n");
+    const files = {
+      "src/profile.json":    { lang: "json", content: () => JSON.stringify({ profile: SITE.profile, socials: SITE.socials }, null, 2) },
+      "src/skills.json":     { lang: "json", content: () => JSON.stringify(SITE.skills, null, 2) },
+      "src/experience.json": { lang: "json", content: () => JSON.stringify(SITE.experience, null, 2) },
+      "src/projects.json":   { lang: "json", content: () => JSON.stringify(SITE.projects.map((p) => ({ slug: p.slug, title: p.title, tags: p.tags, year: p.year, featured: p.featured })), null, 2) },
+      "src/posts.json":      { lang: "json", content: () => JSON.stringify(SITE.posts.map((p) => ({ slug: p.slug, title: p.title, date: p.date })), null, 2) },
+      "assets/welcome.js":   { lang: "js", content: () => welcomeJs },
+      "README.md":           { lang: "md", content: () => readme },
+    };
+    const TREE = [
+      { name: "src", kind: "folder", children: ["src/profile.json", "src/skills.json", "src/experience.json", "src/projects.json", "src/posts.json"] },
+      { name: "assets", kind: "folder", children: ["assets/welcome.js"] },
+      { name: "README.md", kind: "file", path: "README.md" },
+    ];
+
+    const pretty = {};
+    Object.keys(files).forEach((k) => { pretty[k] = files[k].content(); });
 
     body.innerHTML = `
       <div class="vscode">
-        <aside class="vscode-side">
-          <div class="vs-title">${esc(t("vscode.explorer"))}</div>
-          ${Object.keys(files).map((f) => `<button class="vs-file" data-file="${esc(f)}"><svg class="vs-ic" viewBox="0 0 24 24" fill="#7ab3ff"><path d="M6 3h9l5 5v13H6z"/></svg>${esc(f)}</button>`).join("")}
+        <div class="vs-activity">
+          <button class="vs-act active" title="Explorer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h6l2 2h8v12H4z"/></svg></button>
+          <button class="vs-act" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6"/><path d="M15.5 15.5 20 20"/></svg></button>
+          <button class="vs-act" title="Source Control"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="6" r="2.4"/><circle cx="7" cy="18" r="2.4"/><circle cx="17" cy="10" r="2.4"/><path d="M7 8.4v7.2M9.3 6.7 14.8 9"/></svg></button>
+          <button class="vs-act" title="Run and Debug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 5v14l11-7z"/></svg></button>
+          <button class="vs-act" title="Extensions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><path d="M16.5 13v7M13 16.5h7"/></svg></button>
+          <span class="vs-act-flex"></span>
+          <button class="vs-act" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 4v2.5M12 17.5V20M4 12h2.5M17.5 12H20M6.3 6.3l1.8 1.8M15.9 15.9l1.8 1.8M17.7 6.3l-1.8 1.8M8.1 15.9l-1.8 1.8"/></svg></button>
+        </div>
+        <aside class="vs-side">
+          <div class="vs-side-title">EXPLORER</div>
+          <div class="vs-ws">PORTFOLIO</div>
+          <div class="vs-tree"></div>
         </aside>
         <div class="vs-main">
-          <div class="vs-tabs">
-            ${Object.keys(files).map((f) => `<div class="vs-tab" data-file="${esc(f)}"><svg class="vs-ic" viewBox="0 0 24 24" width="13" height="13" fill="#c2c2c9"><path d="M6 3h9l5 5v13H6z"/></svg>${esc(f.split("/").pop())}</div>`).join("")}
+          <div class="vs-tabs"></div>
+          <div class="vs-bc"><span class="vs-bc-path"></span></div>
+          <div class="vs-editor win-scroll"></div>
+          <div class="vs-status">
+            <span class="vs-st-l"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="6" r="2.4"/><circle cx="7" cy="18" r="2.4"/><circle cx="17" cy="10" r="2.4"/><path d="M7 8.4v7.2M9.3 6.7 14.8 9"/></svg> main*</span>
+            <span class="vs-st-r">Ln 1, Col 1&nbsp;&nbsp;Spaces: 2&nbsp;&nbsp;UTF-8&nbsp;&nbsp;<span class="vs-st-lang">JSON</span></span>
           </div>
-          <div class="vs-code"></div>
         </div>
       </div>`;
 
-    const codeEl = $(".vs-code", body);
-    let active = Object.keys(files)[0];
-    const draw = () => {
-      codeEl.innerHTML = highlight(pretty[active]).split("\n").map((line, i) => `<span class="ln">${i + 1}</span>${line}`).join("\n");
-      $$(".vs-file", body).forEach((f) => f.classList.toggle("active", f.dataset.file === active));
-      $$(".vs-tab", body).forEach((f) => f.classList.toggle("active", f.dataset.file === active));
+    const treeEl = $(".vs-tree", body);
+    const tabsEl = $(".vs-tabs", body);
+    const bcEl = $(".vs-bc-path", body);
+    const editorEl = $(".vs-editor", body);
+    const langEl = $(".vs-st-lang", body);
+    let openTabs = ["src/profile.json"];
+    let active = "src/profile.json";
+    const expanded = { "src": true, "assets": true };
+
+    const fileGlyph = (path) => {
+      const lang = files[path] && files[path].lang;
+      if (lang === "json") return '<span class="vs-fic vs-fic-json">{ }</span>';
+      if (lang === "js") return '<span class="vs-fic vs-fic-js">JS</span>';
+      return '<span class="vs-fic vs-fic-md">M↓</span>';
     };
-    $$(".vs-file, .vs-tab", body).forEach((f) => f.addEventListener("click", () => { active = f.dataset.file; draw(); }));
-    draw();
+
+    function drawTree() {
+      treeEl.innerHTML = "";
+      TREE.forEach((node) => {
+        if (node.kind === "folder") {
+          const row = el("div", "vs-trow vs-tfolder" + (expanded[node.name] ? " open" : ""));
+          row.innerHTML = `<svg class="vs-chv" viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M6 4l4 4-4 4"/></svg><span>${escHtml(node.name)}</span>`;
+          row.addEventListener("click", () => { expanded[node.name] = !expanded[node.name]; drawTree(); });
+          treeEl.appendChild(row);
+          if (expanded[node.name]) {
+            node.children.forEach((p) => {
+              const f = el("div", "vs-trow vs-tfile" + (p === active ? " active" : ""));
+              f.innerHTML = `${fileGlyph(p)}<span>${escHtml(p.split("/").pop())}</span>`;
+              f.addEventListener("click", () => openFile(p));
+              treeEl.appendChild(f);
+            });
+          }
+        } else {
+          const f = el("div", "vs-trow vs-tfile" + (node.path === active ? " active" : ""));
+          f.innerHTML = `${fileGlyph(node.path)}<span>${escHtml(node.name)}</span>`;
+          f.addEventListener("click", () => openFile(node.path));
+          treeEl.appendChild(f);
+        }
+      });
+    }
+
+    function drawTabs() {
+      tabsEl.innerHTML = "";
+      openTabs.forEach((p) => {
+        const tb = el("div", "vs-tab" + (p === active ? " active" : ""));
+        tb.innerHTML = `${fileGlyph(p)}<span>${escHtml(p.split("/").pop())}</span><span class="vs-tab-x" title="Close">×</span>`;
+        tb.addEventListener("click", (e) => {
+          if (e.target.classList.contains("vs-tab-x")) {
+            openTabs = openTabs.filter((x) => x !== p);
+            if (active === p && openTabs.length) active = openTabs[openTabs.length - 1];
+            drawTabs(); drawEditor(); drawTree();
+            return;
+          }
+          active = p; drawTabs(); drawEditor(); drawTree();
+        });
+        tabsEl.appendChild(tb);
+      });
+    }
+
+    function drawEditor() {
+      const f = files[active];
+      const lang = f ? f.lang : "json";
+      const src = pretty[active] || "";
+      const hl = LANGS[lang] || escHtml;
+      editorEl.innerHTML = src.split("\n").map((line, i) =>
+        `<div class="vs-cl"><span class="vs-ln">${i + 1}</span><span class="vs-code">${hl(line) || "&#8203;"}</span></div>`
+      ).join("");
+      bcEl.textContent = "portfolio  ›  " + active.split("/").join("  ›  ");
+      langEl.textContent = lang === "json" ? "JSON" : lang === "js" ? "JavaScript" : "Markdown";
+      editorEl.scrollTop = 0;
+    }
+
+    function openFile(p) {
+      if (!openTabs.includes(p)) openTabs.push(p);
+      active = p;
+      drawTabs(); drawEditor(); drawTree();
+    }
+
+    // decorative activity-bar buttons
+    $$(".vs-act", body).forEach((b) => b.addEventListener("click", () => {
+      $$(".vs-act", body).forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+    }));
+
+    drawTree();
+    drawTabs();
+    drawEditor();
   }
 
   /* ── Registry ─────────────────────────────────────────────────────── */

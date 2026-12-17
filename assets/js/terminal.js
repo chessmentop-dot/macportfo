@@ -8,6 +8,8 @@
   const { SITE, t, esc, url } = window;
 
   window.Terminal = function Terminal(rec, data, body) {
+    // The terminal is always English & LTR — even when the site language is FA.
+    rec.el.dir = "ltr";
     body.classList.add("column");
     body.innerHTML = "";
     const term = document.createElement("div");
@@ -25,24 +27,18 @@
 
     const inputRow = document.createElement("div");
     inputRow.className = "t-line terminal-input-row";
-    inputRow.innerHTML = `<span class="t-prompt">${esc(t("terminal.path"))}:~$</span><input class="terminal-input" autocomplete="off" spellcheck="false" autocapitalize="off">`;
+    inputRow.innerHTML = `<span class="t-prompt">visitor@desktop:~$</span><input class="terminal-input" autocomplete="off" spellcheck="false" autocapitalize="off">`;
     body.appendChild(inputRow);
     const input = $(".terminal-input", inputRow);
 
-    const banner = [
-      '<span class="ascii-art">   __  __     _        _',
-      '  |  \\/  |___| |_ __ _| |__ _  _',
-      '  | |\\/| / -_)  _/ _` | \'_ \\| || |',
-      '  |_|  |_\\___|\\__\\__,_|_.__/ \\_, |',
-      '                             |___/</span>',
-    ].join("\n");
-    print(banner);
-    printText(t("terminal.welcome"), "t-muted");
+    // Robust banner: no figlet art — it renders identically in every font/OS.
+    print(`<span class="t-ok">▟█▙</span> <span class="t-accent">macportfo-sh 1.2</span> <span class="t-muted">— interactive desktop shell</span>`);
+    printText("Interactive terminal — type «help» to see commands.", "t-muted");
     print("&nbsp;");
 
     const commands = {
       help() {
-        printText(t("terminal.help"));
+        printText("Available commands:");
         [
           ["help", "— this list"],
           ["whoami", "— profile summary"],
@@ -119,7 +115,7 @@
         printText("opening…", "t-muted");
         setTimeout(() => window.open(abs, "_blank"), 500);
       },
-      date() { printText(new Date().toLocaleString(SITE.lang === "fa" ? "fa-IR" : "en-US")); },
+      date() { printText(new Date().toLocaleString("en-US")); },
       lang(arg) {
         if (arg === SITE.lang) { printText("already " + arg); return; }
         if (arg === "fa" || arg === "en") {
@@ -184,7 +180,7 @@
 
     async function exec(raw) {
       const cmdline = raw.trim();
-      print(`<span class="t-prompt">${esc(t("terminal.path"))}:~$</span> <span class="t-cmd">${esc(cmdline)}</span>`);
+      print(`<span class="t-prompt">visitor@desktop:~$</span> <span class="t-cmd">${esc(cmdline)}</span>`);
       if (!cmdline) return;
       history.push(cmdline);
       hIndex = history.length;
@@ -193,7 +189,7 @@
       if (fn) {
         try { fn(...args); } catch (err) { printText("error: " + err.message, "t-err"); }
       } else {
-        printText(t("terminal.unknown").replace("{cmd}", cmd), "t-err");
+        printText(`Command not found: ${cmd}. Type «help» for help.`, "t-err");
       }
     }
 

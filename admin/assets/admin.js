@@ -17,7 +17,8 @@
     "project_edit": "projects", "skills": "skills", "experience": "experience",
     "posts": "posts", "post_edit": "posts", "photos": "photos",
     "music": "music", "messages": "messages", "settings": "settings",
-    "import_export": "io", "stats": "stats"
+    "import_export": "io", "stats": "stats",
+    "apps": "apps", "files": "files"
   };
 
   function mainEl() { return document.querySelector("main.main"); }
@@ -130,6 +131,9 @@
         window.location.href = new URL("index", href).toString();
         return;
       }
+      // attachment responses (JSON export, template) must download BEFORE the
+      // generic application/json error branch below gets a chance to run.
+      if (downloadBlob(res)) return;
       if (ctype.indexOf("application/json") !== -1) {
         var j = await res.json();
         if (j && j.auth === false) {
@@ -139,7 +143,6 @@
         alert(j && j.error ? ("خطا: " + j.error) : "خطای نامشخص رخ داد.");
         return;
       }
-      if (downloadBlob(res)) return;
       var html = await res.text();
       swap(html, res.url || href, opts.push !== false);
     } catch (err) {
@@ -155,7 +158,10 @@
   }
 
   function shouldHandleLink(a) {
-    if (!a || a.dataset.noNav) return false;
+    // NB: a bare `data-no-nav` attribute yields dataset.noNav === "" (falsy),
+    // which used to let the SPA swallow download links (export) and show
+    // "unknown error". hasAttribute() is the reliable check.
+    if (!a || a.hasAttribute("data-no-nav")) return false;
     if (a.target === "_blank") return false;
     var href = a.getAttribute("href") || "";
     if (!href || href.startsWith("#")) return false;
@@ -179,7 +185,13 @@
     e.preventDefault();
     var action = form.getAttribute("action") || form.action || location.href;
     if (!sameOrigin(action)) return;
-    load(action, { method: "POST", body: new FormData(form) });
+    var fd = new FormData(form);
+    // NB: FormData(form) does NOT include the submit button that triggered the
+    // submission; native posts do. Pages with several submit buttons sharing
+    // name="act" (move/remove/delete…) rely on it — append the submitter last
+    // so PHP's "last value wins" keeps the same behaviour as a native submit.
+    if (e.submitter && e.submitter.name) fd.append(e.submitter.name, e.submitter.value);
+    load(action, { method: "POST", body: fd });
   });
 
   window.addEventListener("popstate", function () {

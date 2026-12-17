@@ -27,6 +27,7 @@ window.I18N = {
       music: "موسیقی", documents: "اسناد", resume: "رزومه.pdf", trash: "سطل زباله",
       home: "خانه", emptyTrash: "سطل خالی است — اینجا فقط خاطرات قدیمی می‌ماند 🙂",
       emptyProjects: "پروژه‌ای یافت نشد", aboutFile: "درباره-من.txt",
+      back: "بازگشت", emptyFolder: "این پوشه خالی است.",
     },
     safari: { all: "همه", featured: "ویژه", empty: "پروژه‌ای برای نمایش نیست. از پنل مدیریت اضافه کنید.", viewLive: "مشاهده سایت", viewRepo: "سورس‌کد" },
     notes: {
@@ -94,6 +95,7 @@ window.I18N = {
       music: "Music", documents: "Documents", resume: "Resume.pdf", trash: "Trash",
       home: "Home", emptyTrash: "Trash is empty — only old memories live here 🙂",
       emptyProjects: "No projects found", aboutFile: "about-me.txt",
+      back: "Back", emptyFolder: "This folder is empty.",
     },
     safari: { all: "All", featured: "Featured", empty: "No projects yet. Add some from the admin panel.", viewLive: "Visit site", viewRepo: "Source code" },
     notes: {

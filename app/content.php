@@ -165,22 +165,74 @@ final class Content
         return $out;
     }
 
+    /** Admin-managed folders & notes shown in Finder → Documents. */
+    public static function deskFiles(string $lang): array
+    {
+        try {
+            $rows = Database::all("SELECT * FROM desk_files ORDER BY sort_order ASC, id ASC");
+        } catch (Throwable $e) {
+            return [];
+        }
+        $out = [];
+        foreach ($rows as $r) {
+            $out[] = [
+                'id'       => (int)$r['id'],
+                'parent'   => $r['parent_id'] !== null ? (int)$r['parent_id'] : null,
+                'kind'     => $r['kind'] === 'folder' ? 'folder' : 'note',
+                'title'    => lang_pair((string)$r['title_fa'], (string)$r['title_en'], $lang),
+                'body'     => lang_pair((string)($r['body_fa'] ?? ''), (string)($r['body_en'] ?? ''), $lang),
+            ];
+        }
+        return $out;
+    }
+
+    /** Desktop widget texts (fully editable from the admin panel). */
+    public static function hero(string $lang): array
+    {
+        $lines = fn(string $k, string $d) => lines_to_array(lang_pair((string)settings($k . '_fa', ''), (string)settings($k . '_en', ''), $lang) ?: $d);
+        $pair = fn(string $k, string $d) => lang_pair((string)settings($k . '_fa', ''), (string)settings($k . '_en', ''), $lang) ?: $d;
+        return [
+            'title'   => $pair('hero_title', ''),
+            'text'    => $pair('hero_text', ''),
+            'name'    => $pair('hero_name', ''),
+            'welcome' => $pair('hero_welcome', ''),
+            'skills'  => $lines('hero_skills', ''),
+        ];
+    }
+
+    /** JSON-decoded layout settings with safe fallbacks. */
+    public static function layout(string $key, array $fallback): array
+    {
+        $raw = settings($key, '');
+        if ($raw === null || $raw === '') {
+            return $fallback;
+        }
+        $arr = json_decode((string)$raw, true);
+        return is_array($arr) ? array_values(array_map('strval', $arr)) : $fallback;
+    }
+
     /** Everything the desktop front-end needs, embedded once in index.php. */
     public static function siteData(string $lang): array
     {
         return [
-            'lang'       => $lang,
-            'dir'        => lang_dir($lang),
-            'settings'   => self::settings(),
-            'profile'    => self::profile($lang),
-            'socials'    => self::socials(),
-            'skills'     => self::skills($lang),
-            'experience' => self::experience($lang),
-            'projects'   => self::projects($lang),
-            'posts'      => self::posts($lang),
-            'photos'     => self::photos($lang),
-            'tracks'     => self::tracks($lang),
-            'wallpapers' => self::wallpapers(),
+            'lang'           => $lang,
+            'dir'            => lang_dir($lang),
+            'settings'       => self::settings(),
+            'profile'        => self::profile($lang),
+            'socials'        => self::socials(),
+            'skills'         => self::skills($lang),
+            'experience'     => self::experience($lang),
+            'projects'       => self::projects($lang),
+            'posts'          => self::posts($lang),
+            'photos'         => self::photos($lang),
+            'tracks'         => self::tracks($lang),
+            'wallpapers'     => self::wallpapers(),
+            'hero'           => self::hero($lang),
+            'files'          => self::deskFiles($lang),
+            'dockLayout'     => self::layout('layout_dock', Schema::DEFAULT_DOCK),
+            'mobileHome'     => self::layout('layout_mobile_home', Schema::DEFAULT_MOBILE_HOME),
+            'mobileDock'     => self::layout('layout_mobile_dock', Schema::DEFAULT_MOBILE_DOCK),
+            'desktopIcons'   => self::layout('layout_desktop_icons', Schema::DEFAULT_DESKTOP_ICONS),
         ];
     }
 }

@@ -19,6 +19,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('settings');
     }
 
+    if ($act === 'hero') {
+        $keys = [
+            'hero_title_fa', 'hero_title_en', 'hero_text_fa', 'hero_text_en',
+            'hero_name_fa', 'hero_name_en', 'hero_welcome_fa', 'hero_welcome_en',
+            'hero_skills_fa', 'hero_skills_en',
+        ];
+        foreach ($keys as $k) {
+            $v = (string)($_POST[$k] ?? '');
+            if (mb_strlen($v) > 4000) {
+                $v = mb_substr($v, 0, 4000);
+            }
+            setting_set($k, $v);
+        }
+        admin_flash('متن‌های دسکتاپ ذخیره شد.');
+        redirect('settings');
+    }
+
     if ($act === 'mail') {
         setting_set('mail_enabled', ($_POST['mail_enabled'] ?? '0') === '1' ? '1' : '0');
         $from = trim((string)$_POST['mail_from']);
@@ -106,6 +123,31 @@ admin_head('تنظیمات سایت', 'settings');
     </div>
   </div>
   <button class="btn primary" type="submit">ذخیره تنظیمات</button>
+</form>
+
+<form method="post" class="card">
+  <?= csrf_field() ?>
+  <input type="hidden" name="act" value="hero">
+  <h2>ویجت‌های دسکتاپ (متن‌های صفحهٔ اول)</h2>
+  <p class="muted" style="margin:-6px 0 14px">
+    دو کادری که روی دسکتاپ (و صفحهٔ اول موبایل) نمایش داده می‌شوند: کادر خوش‌آمد و کادر معرفی شما.
+    در کادر معرفی، هر خطِ بخش «توانایی‌ها» یک آیتم تیک‌دار می‌شود.
+  </p>
+  <div class="grid2">
+    <div class="field"><label>کادر خوش‌آمد — عنوان (فارسی)</label><input type="text" name="hero_title_fa" value="<?= e(settings('hero_title_fa', '')) ?>"></div>
+    <div class="field"><label>Welcome box — title (EN)</label><input type="text" name="hero_title_en" dir="ltr" value="<?= e(settings('hero_title_en', '')) ?>"></div>
+    <div class="field"><label>کادر خوش‌آمد — متن (فارسی)</label><textarea name="hero_text_fa" rows="3"><?= e(settings('hero_text_fa', '')) ?></textarea></div>
+    <div class="field"><label>Welcome box — text (EN)</label><textarea name="hero_text_en" rows="3" dir="ltr"><?= e(settings('hero_text_en', '')) ?></textarea></div>
+  </div>
+  <div class="grid2" style="margin-top:8px">
+    <div class="field"><label>کادر معرفی — نام شما (فارسی)</label><input type="text" name="hero_name_fa" value="<?= e(settings('hero_name_fa', '')) ?>"></div>
+    <div class="field"><label>Profile card — name (EN)</label><input type="text" name="hero_name_en" dir="ltr" value="<?= e(settings('hero_name_en', '')) ?>"></div>
+    <div class="field"><label>کادر معرفی — متن خوش‌آمد (فارسی)</label><textarea name="hero_welcome_fa" rows="3"><?= e(settings('hero_welcome_fa', '')) ?></textarea></div>
+    <div class="field"><label>Profile card — welcome text (EN)</label><textarea name="hero_welcome_en" rows="3" dir="ltr"><?= e(settings('hero_welcome_en', '')) ?></textarea></div>
+    <div class="field"><label>توانایی‌ها — هر خط یک مورد (فارسی)</label><textarea name="hero_skills_fa" rows="4"><?= e(settings('hero_skills_fa', '')) ?></textarea></div>
+    <div class="field"><label>Abilities — one per line (EN)</label><textarea name="hero_skills_en" rows="4" dir="ltr"><?= e(settings('hero_skills_en', '')) ?></textarea></div>
+  </div>
+  <button class="btn primary" type="submit">ذخیره متن‌های دسکتاپ</button>
 </form>
 
 <form method="post" class="card">

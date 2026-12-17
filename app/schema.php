@@ -116,6 +116,18 @@ final class Schema
             INDEX `idx_kind_event` (`kind`, `event`),
             INDEX `idx_visitor` (`visitor`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        'desk_files' => "CREATE TABLE IF NOT EXISTS `{table}` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `parent_id` INT UNSIGNED NULL,
+            `kind` VARCHAR(10) NOT NULL DEFAULT 'note',
+            `title_fa` VARCHAR(190) NOT NULL,
+            `title_en` VARCHAR(190) NOT NULL,
+            `body_fa` MEDIUMTEXT NULL,
+            `body_en` MEDIUMTEXT NULL,
+            `sort_order` INT NOT NULL DEFAULT 0,
+            `created_at` DATETIME NOT NULL,
+            INDEX `idx_parent` (`parent_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
     ];
 
     private const TABLES_SQLITE = [
@@ -207,10 +219,27 @@ final class Schema
             ua TEXT,
             created_at TEXT NOT NULL
         )",
+        'desk_files' => "CREATE TABLE IF NOT EXISTS {table} (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            parent_id INTEGER,
+            kind TEXT NOT NULL DEFAULT 'note',
+            title_fa TEXT NOT NULL,
+            title_en TEXT NOT NULL,
+            body_fa TEXT,
+            body_en TEXT,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        )",
     ];
 
     /** Current schema version (used by Schema::upgrade for existing installs). */
-    public const VERSION = 2;
+    public const VERSION = 3;
+
+    /** Default desktop/dock layouts (referenced app ids; "|" = separator). */
+    public const DEFAULT_DOCK = ["finder", "safari", "notes", "blog", "music", "photos", "terminal", "vscode", "contact", "resume", "settings", "|", "mail", "github", "telegram", "|", "trash"];
+    public const DEFAULT_MOBILE_HOME = ["safari", "blog", "notes", "music", "photos", "finder", "terminal", "vscode", "resume", "settings", "github", "telegram", "mail", "contact", "trash"];
+    public const DEFAULT_MOBILE_DOCK = ["safari", "notes", "contact", "mail"];
+    public const DEFAULT_DESKTOP_ICONS = ["projects", "readme", "resume"];
 
     public static function migrate(): void
     {
@@ -247,7 +276,38 @@ final class Schema
                 self::setSetting('smtp_secure', 'tls');
             }
         }
+        // v2 → v3: desk files (folders/notes), hero widgets, editable layouts.
+        if ($ver < 3) {
+            self::migrate();
+            self::seedDesktopSettings();
+        }
         self::setSetting('schema_ver', (string)self::VERSION);
+    }
+
+    /** Insert the v3 defaults for any key that does not exist yet. */
+    public static function seedDesktopSettings(): void
+    {
+        $defaults = [
+            'hero_title_fa' => 'سلام 👋',
+            'hero_title_en' => 'Hi there 👋',
+            'hero_text_fa' => 'به دسکتاپ من خوش آمدید! از داک یکی از برنامه‌ها را باز کنید یا دکمه ⌘K/جستجو را امتحان کنید.',
+            'hero_text_en' => 'Welcome to my desktop! Open an app from the dock or try search (Ctrl+K).',
+            'hero_name_fa' => 'رضا باهنر | Reza Bahonar',
+            'hero_name_en' => 'Reza Bahonar | رضا باهنر',
+            'hero_welcome_fa' => 'به پورتفولیو من خوش آمدید! اینجا دسکتاپ من است؛ پروژه‌ها، نوشته‌ها و راه‌های ارتباط با من همه همین‌جاست.',
+            'hero_welcome_en' => 'Welcome to my portfolio! This is my desktop — projects, blog posts and every way to reach me live here.',
+            'hero_skills_fa' => "توسعه وب با Python و Django\nاپلیکیشن موبایل با Flutter\nیادگیری ماشین و بینایی کامپیوتر\nاز ایده تا استقرار روی هاست",
+            'hero_skills_en' => "Web development with Python & Django\nMobile apps with Flutter\nMachine learning & computer vision\nFrom idea to deployed product",
+            'layout_dock' => json_encode(self::DEFAULT_DOCK),
+            'layout_mobile_home' => json_encode(self::DEFAULT_MOBILE_HOME),
+            'layout_mobile_dock' => json_encode(self::DEFAULT_MOBILE_DOCK),
+            'layout_desktop_icons' => json_encode(self::DEFAULT_DESKTOP_ICONS),
+        ];
+        foreach ($defaults as $k => $v) {
+            if (settings($k) === null) {
+                self::setSetting($k, (string)$v);
+            }
+        }
     }
 
     public static function isInstalled(): bool
@@ -290,9 +350,9 @@ final class Schema
 
         if ((int)(Database::value("SELECT COUNT(*) FROM settings") ?? 0) === 0) {
             $settings = [
-                'profile_name_fa'      => 'علی رضایی',
-                'profile_name_en'      => 'Ali Rezaei',
-                'profile_initials'     => 'AR',
+                'profile_name_fa'      => 'رضا باهنر',
+                'profile_name_en'      => 'Reza Bahonar',
+                'profile_initials'     => 'RB',
                 'profile_role_fa'      => 'توسعه‌دهنده فول‌استک و موبایل',
                 'profile_role_en'      => 'Full-stack & Mobile Developer',
                 'profile_headline_fa'  => 'توسعه‌دهنده Python، Flutter و Django — از وب و موبایل تا یادگیری ماشین',
@@ -340,6 +400,7 @@ final class Schema
             foreach ($settings as $k => $v) {
                 self::setSetting($k, (string)$v);
             }
+            self::seedDesktopSettings();
         }
 
         if ((int)(Database::value("SELECT COUNT(*) FROM projects") ?? 0) === 0) {

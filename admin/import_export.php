@@ -81,9 +81,44 @@ function build_export(): array
         $tracks[] = ['title_fa' => $r['title_fa'], 'title_en' => $r['title_en'], 'artist' => $r['artist'], 'cover' => $r['cover'], 'url' => $r['url']];
     }
 
+    // Desktop widgets, layouts and admin files/folders
+    $desktop = [];
+    foreach (
+        ['hero_title_fa', 'hero_title_en', 'hero_text_fa', 'hero_text_en',
+         'hero_name_fa', 'hero_name_en', 'hero_welcome_fa', 'hero_welcome_en',
+         'hero_skills_fa', 'hero_skills_en'] as $k
+    ) {
+        $desktop[$k] = (string)settings($k, '');
+    }
+    $layout = function (string $key, array $fallback) {
+        $arr = json_decode((string)settings($key, '[]'), true);
+        return is_array($arr) && $arr ? array_values($arr) : $fallback;
+    };
+    $desktop['layout_dock'] = $layout('layout_dock', \Schema::DEFAULT_DOCK);
+    $desktop['layout_mobile_home'] = $layout('layout_mobile_home', \Schema::DEFAULT_MOBILE_HOME);
+    $desktop['layout_mobile_dock'] = $layout('layout_mobile_dock', \Schema::DEFAULT_MOBILE_DOCK);
+    $desktop['layout_desktop_icons'] = $layout('layout_desktop_icons', \Schema::DEFAULT_DESKTOP_ICONS);
+
+    $files = [];
+    try {
+        foreach (Database::all("SELECT * FROM desk_files ORDER BY sort_order ASC, id ASC") as $r) {
+            $files[] = [
+                'id'        => (int)$r['id'],
+                'parent_id' => $r['parent_id'] !== null ? (int)$r['parent_id'] : null,
+                'kind'      => $r['kind'] === 'folder' ? 'folder' : 'note',
+                'title_fa'  => $r['title_fa'],
+                'title_en'  => $r['title_en'],
+                'body_fa'   => (string)($r['body_fa'] ?? ''),
+                'body_en'   => (string)($r['body_en'] ?? ''),
+            ];
+        }
+    } catch (Throwable $e) {
+        $files = [];
+    }
+
     return [
         '_format' => 'macportfo.export',
-        '_version' => 1,
+        '_version' => 2,
         '_exported_at' => date('c'),
         'profile' => $profile,
         'projects' => $projects,
@@ -92,6 +127,8 @@ function build_export(): array
         'posts' => $posts,
         'photos' => $photos,
         'tracks' => $tracks,
+        'desktop' => $desktop,
+        'files' => $files,
     ];
 }
 
@@ -377,6 +414,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         redirect('import_export');
     }
+
+    if ($act === 'import_desktop') {
+        // desktop widgets + layouts + files (imported from the same JSON file)
+        $raw = '';
+        if (!empty($_FILES['file']['tmp_name']) && is_uploaded_file($_FILES['file']['tmp_name'])) {
+            $raw = (string)file_get_contents($_FILES['file']['tmp_name']);
+        } elseif (trim((string)($_POST['json_text'] ?? '')) !== '') {
+            $raw = (string)$_POST['json_text'];
+        }
+        $data = json_decode($raw, true);
+        if (!is_array($data) || ($data['_format'] ?? '') !== 'macportfo.export') {
+            admin_flash('فایل معتبر نیست. کلید "_format" باید برابر "macportfo.export" باشد.', 'err');
+            redirect('import_export');
+        }
+        try {
+            $d = is_array($data['desktop'] ?? null) ? $data['desktop'] : [];
+            foreach (
+                ['hero_title_fa', 'hero_title_en', 'hero_text_fa', 'hero_text_en',
+                 'hero_name_fa', 'hero_name_en', 'hero_welcome_fa', 'hero_welcome_en',
+                 'hero_skills_fa', 'hero_skills_en'] as $k
+            ) {
+                if (array_key_exists($k, $d)) {
+                    setting_set($k, (string)$d[$k]);
+                }
+            }
+            $sets = [
+                'layout_dock' => \Schema::DEFAULT_DOCK,
+                'layout_mobile_home' => \Schema::DEFAULT_MOBILE_HOME,
+                'layout_mobile_dock' => \Schema::DEFAULT_MOBILE_DOCK,
+                'layout_desktop_icons' => \Schema::DEFAULT_DESKTOP_ICONS,
+            ];
+            foreach ($sets as $k => $fallback) {
+                if (isset($d[$k]) && is_array($d[$k]) && $d[$k]) {
+                    setting_set($k, json_encode(array_values($d[$k]), JSON_UNESCAPED_UNICODE));
+                }
+            }
+            $report = ['متن‌ها و چیدمان دسکتاپ'];
+            $files = is_array($data['files'] ?? null) ? $data['files'] : [];
+            if ($files) {
+                Database::run("DELETE FROM desk_files");
+                $i = 0;
+                foreach ($files as $f) {
+                    if (!is_array($f)) {
+                        continue;
+                    }
+                    Database::run(
+                        "INSERT INTO desk_files (id, parent_id, kind, title_fa, title_en, body_fa, body_en, sort_order, created_at)
+                         VALUES (?,?,?,?,?,?,?,?,?)",
+                        [
+                            (int)($f['id'] ?? 0) ?: $i + 1,
+                            isset($f['parent_id']) && $f['parent_id'] !== null ? (int)$f['parent_id'] : null,
+                            ($f['kind'] ?? 'note') === 'folder' ? 'folder' : 'note',
+                            (string)($f['title_fa'] ?? ''), (string)($f['title_en'] ?? ''),
+                            (string)($f['body_fa'] ?? ''), (string)($f['body_en'] ?? ''),
+                            $i++, date('Y-m-d H:i:s'),
+                        ]
+                    );
+                }
+                $report[] = "فایل‌ها: $i";
+            }
+            admin_flash('ایمپورت بخش دسکتاپ موفق بود — ' . implode('، ', $report));
+        } catch (Throwable $e) {
+            error_log('desktop import failed: ' . $e->getMessage());
+            admin_flash('ایمپورت ناموفق بود: ' . $e->getMessage(), 'err');
+        }
+        redirect('import_export');
+    }
 }
 
 // export download (GET ?act=export)
@@ -475,6 +579,20 @@ admin_head('ایمپورت / اکسپورت', 'io');
     </div>
     <button class="btn primary" type="submit">شروع ایمپورت</button>
     <a class="btn" href="import_export?template=1" data-no-nav style="margin-inline-start:8px">دانلود قالب نمونه JSON</a>
+  </form>
+</div>
+
+<div class="card">
+  <h2>ایمپورت بخش دسکتاپ (ویجت‌ها، چیدمان داک و فایل‌ها)</h2>
+  <p class="muted" style="margin:-6px 0 12px">
+    همین فایل خروجی JSON شامل متن‌های دسکتاپ، چیدمان Dock/موبایل و پوشه‌ها/یادداشت‌ها هم هست.
+    اگر می‌خواهید فقط این بخش را بازیابی کنید (بدون دست‌زدن به پروژه‌ها و نوشته‌ها)، فایل را اینجا ایمپورت کنید.
+  </p>
+  <form method="post" enctype="multipart/form-data">
+    <?= csrf_field() ?>
+    <input type="hidden" name="act" value="import_desktop">
+    <div class="field"><label>فایل JSON خروجی</label><input type="file" name="file" accept=".json,application/json"></div>
+    <button class="btn primary" type="submit">ایمپورت بخش دسکتاپ</button>
   </form>
 </div>
 

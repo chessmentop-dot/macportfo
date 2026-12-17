@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<defs><filter id="d" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.18"/></filter></defs>
-<g>
-  <path d="M28 10h50l22 22v86a8 8 0 0 1-8 8H36a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8z" fill="#fff" stroke="#e3e5ea"/>
-  <path d="M78 10v22h22" fill="#f1f3f7"/>
-  <rect x="38" y="48" width="52" height="7" rx="3.5" fill="#e8433f"/>
-  <rect x="38" y="62" width="42" height="5" rx="2.5" fill="#c9ccd6"/>
-  <rect x="38" y="73" width="46" height="5" rx="2.5" fill="#c9ccd6"/>
-  <rect x="38" y="84" width="38" height="5" rx="2.5" fill="#c9ccd6"/>
-  <rect x="38" y="98" width="30" height="5" rx="2.5" fill="#c9ccd6"/></g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5AC8FA"/><stop offset="1" stop-color="#0A84FF"/></linearGradient></defs><path d="M50,1.7 C14.5,1.7 1.7,14.5 1.7,50 C1.7,85.5 14.5,98.3 50,98.3 C85.5,98.3 98.3,85.5 98.3,50 C98.3,14.5 85.5,1.7 50,1.7 Z" fill="url(#g)"/><path d="M32 20 h27 l11 11 v49 a4 4 0 0 1 -4 4 H32 a4 4 0 0 1 -4 -4 V24 a4 4 0 0 1 4 -4 Z" fill="#fff"/><path d="M59 20 l11 11 h-11 Z" fill="#B7E3FF"/><rect x="36" y="44" width="30" height="3.4" rx="1.7" fill="rgb(255 255 255 / .85)"/><rect x="36" y="52" width="30" height="3.4" rx="1.7" fill="rgb(255 255 255 / .85)"/><rect x="36" y="60" width="30" height="3.4" rx="1.7" fill="rgb(255 255 255 / .85)"/><rect x="36" y="68" width="18" height="3.4" rx="1.7" fill="rgb(255 255 255 / .85)"/></svg>

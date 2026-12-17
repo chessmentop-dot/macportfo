@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<defs><linearGradient id="trbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7d9e0"/><stop offset="1" stop-color="#aeb0bb"/></linearGradient><filter id="d" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.18"/></filter></defs>
-<g>
-  <path d="M40 34h48l-3 76a8 8 0 0 1-8 8H51a8 8 0 0 1-8-8z" fill="url(#trbg)" opacity="0.95"/>
-  <path d="M40 34h48l-3 76a8 8 0 0 1-8 8H51a8 8 0 0 1-8-8z" fill="none" stroke="#9fa1ab"/>
-  <path d="M46 54h36" stroke="#9fa1ab" stroke-width="3" opacity="0.7"/><path d="M46 66h36" stroke="#9fa1ab" stroke-width="3" opacity="0.7"/><path d="M46 78h36" stroke="#9fa1ab" stroke-width="3" opacity="0.7"/><path d="M46 90h36" stroke="#9fa1ab" stroke-width="3" opacity="0.7"/>
-  <rect x="36" y="26" width="56" height="9" rx="4.5" fill="#c3c5cf"/>
-  <path d="M52 26c0-6 5-10 12-10s12 4 12 10" fill="none" stroke="#c3c5cf" stroke-width="7" stroke-linecap="round"/></g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9C9D1"/><stop offset="1" stop-color="#7E7E88"/></linearGradient></defs><path d="M50,1.7 C14.5,1.7 1.7,14.5 1.7,50 C1.7,85.5 14.5,98.3 50,98.3 C85.5,98.3 98.3,85.5 98.3,50 C98.3,14.5 85.5,1.7 50,1.7 Z" fill="url(#g)"/><g><rect x="24" y="36" width="52" height="6" rx="3" fill="#fff"/><rect x="40" y="28" width="20" height="6" rx="3" fill="#fff"/><path d="M30 42 h40 l-3.4 30 a5 5 0 0 1 -5 4.4 h-23.2 a5 5 0 0 1 -5 -4.4 Z" fill="rgb(255 255 255 / .8)"/><rect x="34" y="46" width="3.6" height="28" rx="1.8" fill="rgb(255 255 255 / .95)"/><rect x="42" y="46" width="3.6" height="28" rx="1.8" fill="rgb(255 255 255 / .95)"/><rect x="50" y="46" width="3.6" height="28" rx="1.8" fill="rgb(255 255 255 / .95)"/><rect x="58" y="46" width="3.6" height="28" rx="1.8" fill="rgb(255 255 255 / .95)"/><rect x="66" y="46" width="3.6" height="28" rx="1.8" fill="rgb(255 255 255 / .95)"/></g></svg>

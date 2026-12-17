@@ -449,16 +449,27 @@ html.dark .dock-dot { background: #c2c2c9; }
 .context-menu hr { border: 0; border-top: .5px solid var(--line); margin: 4px 8px; }
 
 /* ── Desktop icons & widgets ─────────────────────────────────────────── */
+/* Icons flow column-first like a real desktop: when one column is full the
+   next icon starts a new column, so any number of icons stays on screen. */
 .desktop-icons {
   position: fixed; z-index: 60;
   top: calc(var(--menubar-h) + 14px);
+  bottom: 96px;                      /* keep clear of the dock */
   inset-inline-start: 14px;
-  display: flex; flex-direction: column; gap: 6px;
+  max-width: calc(50vw - 20px);      /* never reach the widget column */
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fill, 100px);
+  grid-auto-columns: 94px;
+  gap: 2px 4px;
+  align-content: start;
+  overflow: hidden;
 }
 .desk-icon {
   width: 92px; padding: 10px 6px 8px;
   display: grid; justify-items: center; gap: 5px;
   border-radius: 10px; cursor: default;
+  align-self: start;
 }
 .desk-icon.selected { background: var(--accent-soft); outline: .5px solid var(--accent); }
 .desk-icon img, .desk-icon svg { width: 52px; height: 52px; filter: drop-shadow(0 3px 6px rgb(0 0 0 / .3)); }
@@ -472,8 +483,22 @@ html.dark .dock-dot { background: #c2c2c9; }
 .widgets {
   position: fixed; z-index: 55;
   top: calc(var(--menubar-h) + 14px);
+  bottom: 96px;                      /* keep clear of the dock */
   inset-inline-end: 16px;
   display: flex; flex-direction: column; gap: 12px;
+  overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: none;
+}
+.widgets::-webkit-scrollbar { display: none; }
+/* Narrow desktop widths: slim the widgets so the dock and icons fit. */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .widget { width: 180px; }
+  .widgets { inset-inline-end: 10px; }
+}
+/* Keep the dock out of the widget column on small desktop windows. */
+@media (min-width: 768px) and (max-width: 1180px) {
+  .dock { left: calc((100vw - 252px) / 2); }
+  html[dir="rtl"] .dock { left: calc((100vw + 252px) / 2); }
 }
 .widget {
   width: 220px;

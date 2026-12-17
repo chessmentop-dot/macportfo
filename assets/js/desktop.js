@@ -50,13 +50,18 @@
 
   // Layouts are admin-editable (panel → "Apps & Dock"); fall back to defaults.
   const DOCK_LAYOUT = Array.isArray(SITE.dockLayout) && SITE.dockLayout.length
-    ? SITE.dockLayout : ["finder", "safari", "notes", "blog", "music", "photos", "terminal", "vscode", "contact", "resume", "settings", "|", "mail", "github", "telegram", "|", "trash"];
+    ? SITE.dockLayout : ["finder", "safari", "notes", "blog", "music", "photos", "|", "mail", "contact", "settings", "trash"];
   const MOBILE_HOME = Array.isArray(SITE.mobileHome) && SITE.mobileHome.length
-    ? SITE.mobileHome : ["safari", "blog", "notes", "music", "photos", "finder", "terminal", "vscode", "resume", "settings", "github", "telegram", "mail", "contact", "trash"];
+    ? SITE.mobileHome : ["finder", "safari", "notes", "blog", "music", "photos", "terminal", "vscode"];
+  // Second home-screen page (like a real phone); empty → single page.
+  const MOBILE_HOME2 = Array.isArray(SITE.mobileHome2) ? SITE.mobileHome2.filter(Boolean) : [];
   const MOBILE_DOCK = Array.isArray(SITE.mobileDock) && SITE.mobileDock.length
     ? SITE.mobileDock : ["safari", "notes", "contact", "mail"];
   const DESKTOP_ICONS = Array.isArray(SITE.desktopIcons) && SITE.desktopIcons.length
-    ? SITE.desktopIcons : ["projects", "readme", "resume"];
+    ? SITE.desktopIcons : ["projects", "readme", "resume", "terminal", "vscode", "github", "telegram"];
+  // Desktop widget column order (hello / profile / clock), admin-editable.
+  const WIDGET_LAYOUT = Array.isArray(SITE.widgets) && SITE.widgets.length
+    ? SITE.widgets : ["hello", "profile", "clock"];
 
   const WIN_DEFAULTS = {
     finder:   { w: 720, h: 480 },
@@ -841,21 +846,12 @@
   }
 
   /* ── Widgets ──────────────────────────────────────────────────────── */
-  function buildWidgets() {
-    const wrap = $("#widgets");
-    wrap.innerHTML = "";
+  // Builders for every widget kind; the admin panel controls the order via
+  // the "widgets" layout (unknown / duplicate ids are skipped).
+  function profileWidgetEl() {
     const H = SITE.hero || {};
-    const hello = el("div", "widget widget-hello");
-    hello.innerHTML = `
-      <div class="w-title">${esc(H.title || t("widgets.hello"))}</div>
-      <div class="w-text">${esc(H.text || t("widgets.helloText"))}</div>
-      ${SITE.profile.motto ? `<div class="w-text" style="margin-top:8px;opacity:.8">“${esc(SITE.profile.motto)}”</div>` : ""}`;
-    wrap.appendChild(hello);
-
-    // Profile card: name, welcome message and a short abilities list —
-    // all editable from the admin panel (Desktop widgets section).
-    const card = el("div", "widget widget-profile");
     const skills = Array.isArray(H.skills) ? H.skills : [];
+    const card = el("div", "widget widget-profile");
     card.innerHTML = `
       <div class="wp-top">
         <div class="avatar wp-avatar" style="background-image:url('${SITE.profile.photo ? esc(url(asset(SITE.profile.photo))) : ""}')">${SITE.profile.photo ? "" : esc(SITE.profile.initials)}</div>
@@ -863,23 +859,51 @@
       </div>
       <div class="w-text">${esc(H.welcome || "")}</div>
       ${skills.length ? `<ul class="w-skills">${skills.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}`;
-    wrap.appendChild(card);
+    return card;
+  }
 
-    const clock = el("div", "widget widget-clock");
-    clock.innerHTML = `<div class="w-date"></div><div class="w-time"></div>`;
-    wrap.appendChild(clock);
-    const dEl = $(".w-date", clock), tEl = $(".w-time", clock);
-    const tick = () => {
-      const now = new Date();
-      try {
-        dEl.textContent = new Intl.DateTimeFormat(t("dateLocale"), { weekday: "long", day: "numeric", month: "long" }).format(now);
-        tEl.textContent = new Intl.DateTimeFormat(t("dateLocale"), { hour: "2-digit", minute: "2-digit" }).format(now);
-      } catch {
-        tEl.textContent = now.toTimeString().slice(0, 5);
-      }
-    };
-    tick();
-    setInterval(tick, 20000);
+  const WIDGET_BUILDERS = {
+    hello() {
+      const H = SITE.hero || {};
+      const hello = el("div", "widget widget-hello");
+      hello.innerHTML = `
+        <div class="w-title">${esc(H.title || t("widgets.hello"))}</div>
+        <div class="w-text">${esc(H.text || t("widgets.helloText"))}</div>
+        ${SITE.profile.motto ? `<div class="w-text" style="margin-top:8px;opacity:.8">“${esc(SITE.profile.motto)}”</div>` : ""}`;
+      return hello;
+    },
+    profile: profileWidgetEl,
+    clock() {
+      const clock = el("div", "widget widget-clock");
+      clock.innerHTML = `<div class="w-date"></div><div class="w-time"></div>`;
+      const dEl = $(".w-date", clock), tEl = $(".w-time", clock);
+      const tick = () => {
+        const now = new Date();
+        try {
+          dEl.textContent = new Intl.DateTimeFormat(t("dateLocale"), { weekday: "long", day: "numeric", month: "long" }).format(now);
+          tEl.textContent = new Intl.DateTimeFormat(t("dateLocale"), { hour: "2-digit", minute: "2-digit" }).format(now);
+        } catch {
+          tEl.textContent = now.toTimeString().slice(0, 5);
+        }
+      };
+      tick();
+      setInterval(tick, 20000);
+      return clock;
+    },
+  };
+
+  function buildWidgets() {
+    const wrap = $("#widgets");
+    wrap.innerHTML = "";
+    const used = new Set();
+    WIDGET_LAYOUT.forEach((id) => {
+      const build = WIDGET_BUILDERS[id];
+      if (!build || used.has(id)) return;
+      used.add(id);
+      wrap.appendChild(build());
+    });
+    // Never render an empty widget column.
+    if (!wrap.childElementCount) wrap.appendChild(WIDGET_BUILDERS.profile());
   }
 
   /* ── Context menu ─────────────────────────────────────────────────── */
@@ -926,19 +950,116 @@
   }
 
   /* ── Mobile home ──────────────────────────────────────────────────── */
+  // iPhone-like home: the profile widget sits on page 1 above the first app
+  // grid; extra apps go to page 2. Users swipe left/right (or tap the dots).
   function buildMobileHome() {
     if (!isMobile()) return;
-    if ($(".ios-home")) return;
-    const home = el("div", "ios-home");
-    MOBILE_HOME.forEach((id) => {
-      const app = APP_BY_ID[id];
-      if (!app || app.sep) return;
+    if ($(".ios-home-wrap")) return;
+
+    const mkApp = (app) => {
       const item = el("button", "ios-app");
       item.innerHTML = `<img src="${esc(url(asset(app.icon)))}" alt=""><span>${esc(t(`apps.${app.id}`))}</span>`;
       item.addEventListener("click", () => openApp(app.id));
-      home.appendChild(item);
+      return item;
+    };
+    const grid = (ids) => {
+      const g = el("div", "ios-grid");
+      ids.forEach((id) => {
+        const app = APP_BY_ID[id];
+        if (!app || app.sep) return;
+        g.appendChild(mkApp(app));
+      });
+      return g;
+    };
+
+    const wrap = el("div", "ios-home-wrap");
+    const pages = el("div", "ios-pages");
+    const page1 = el("section", "ios-page");
+    page1.appendChild(profileWidgetEl());
+    page1.appendChild(grid(MOBILE_HOME));
+    pages.appendChild(page1);
+    if (MOBILE_HOME2.length) {
+      const page2 = el("section", "ios-page");
+      page2.appendChild(grid(MOBILE_HOME2));
+      pages.appendChild(page2);
+    }
+    wrap.appendChild(pages);
+    document.body.appendChild(wrap);
+
+    // Page dots above the dock (iOS style).
+    const pageCount = pages.childElementCount;
+    const dots = el("div", "ios-dots");
+    const dotEls = [];
+    let goTo = (p) => { /* bound after the paging transform below */ };
+    for (let i = 0; i < pageCount; i++) {
+      const d = el("button", "ios-dot" + (i === 0 ? " active" : ""));
+      d.type = "button";
+      d.setAttribute("aria-label", `page ${i + 1}`);
+      d.addEventListener("click", () => goTo(i));
+      dots.appendChild(d);
+      dotEls.push(d);
+    }
+    document.body.appendChild(dots);
+
+    // Paging transform. The track is flex; in RTL the pages flow the other
+    // way, so the sign of the offset flips.
+    let cur = 0;
+    const rtl = () => document.documentElement.dir === "rtl";
+    const sign = () => (rtl() ? 1 : -1);
+    const apply = (pct, animate) => {
+      pages.style.transition = animate ? "transform .32s cubic-bezier(.22,.61,.36,1)" : "none";
+      pages.style.transform = `translateX(${pct}%)`;
+    };
+    const setCur = (p, animate) => {
+      cur = Math.max(0, Math.min(pageCount - 1, p));
+      apply(sign() * 100 * cur, animate);
+      dotEls.forEach((d, i) => d.classList.toggle("active", i === cur));
+    };
+    goTo = (p) => setCur(p, true);
+
+    // Swipe: lock the axis after ~10px so vertical page scrolling still
+    // works; drag follows the finger and snaps to the nearest page on release.
+    let sx = 0, sy = 0, tracking = false, locked = null, swiped = false;
+    wrap.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      sx = e.clientX; sy = e.clientY;
+      tracking = true; locked = null; swiped = false;
     });
-    document.body.appendChild(home);
+    wrap.addEventListener("pointermove", (e) => {
+      if (!tracking) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (locked === null) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        const forwardDx = rtl() ? dx > 0 : dx < 0;
+        const atEdge = forwardDx ? cur >= pageCount - 1 : cur <= 0;
+        locked = Math.abs(dx) > Math.abs(dy) * 1.15 && !atEdge ? "x" : "y";
+      }
+      if (locked !== "x") return;
+      e.preventDefault();
+      const w = wrap.clientWidth || 1;
+      let pct = sign() * 100 * cur + (dx / w) * 100;
+      const lo = Math.min(0, sign() * 100 * (pageCount - 1));
+      const hi = Math.max(0, sign() * 100 * (pageCount - 1));
+      pct = Math.max(lo, Math.min(hi, pct));
+      apply(pct, false);
+    });
+    const endSwipe = (e) => {
+      if (!tracking) return;
+      tracking = false;
+      if (locked !== "x") return;
+      const dx = e.clientX - sx;
+      const w = wrap.clientWidth || 1;
+      swiped = true;
+      const forward = rtl() ? dx > w * 0.22 : dx < -w * 0.22;
+      const backward = rtl() ? dx < -w * 0.22 : dx > w * 0.22;
+      setCur(cur + (forward ? 1 : backward ? -1 : 0), true);
+    };
+    wrap.addEventListener("pointerup", endSwipe);
+    wrap.addEventListener("pointercancel", endSwipe);
+    // A swipe must not open an app: swallow the click that follows it.
+    wrap.addEventListener("click", (e) => {
+      if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; }
+    }, true);
 
     const dock = el("div", "ios-dock");
     MOBILE_DOCK.forEach((id) => {

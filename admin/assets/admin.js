@@ -18,10 +18,17 @@
     "posts": "posts", "post_edit": "posts", "photos": "photos",
     "music": "music", "messages": "messages", "settings": "settings",
     "import_export": "io", "stats": "stats",
-    "apps": "apps", "files": "files"
+    "apps": "apps", "files": "files", "icons": "icons"
   };
 
   function mainEl() { return document.querySelector("main.main"); }
+
+  function pathOf(u) {
+    // ".php"-insensitive: the SPA mixes clean URLs (/admin/apps) and legacy
+    // ones (/admin/apps.php); both are the same page for scroll purposes.
+    try { return new URL(u, location.href).pathname.replace(/\.php$/, ""); }
+    catch (e) { return ""; }
+  }
 
   function extractFragment(html) {
     var a = html.indexOf(MARK_A), b = html.indexOf(MARK_B);
@@ -61,7 +68,12 @@
 
   function runScripts(fragmentEl) {
     // Execute inline <script> tags that arrived inside the fragment (rare, but safe).
+    // Data-only scripts (type="application/json" …) are NOT executable —
+    // re-running them throws "Unexpected token ':'" and kills the swap.
     fragmentEl.querySelectorAll("script").forEach(function (old) {
+      var type = (old.getAttribute("type") || "").toLowerCase();
+      var executable = !type || type === "text/javascript" || type === "module" || type === "application/javascript";
+      if (!executable) return;
       var s = document.createElement("script");
       if (old.src) { s.src = old.src; } else { s.textContent = old.textContent; }
       document.body.appendChild(s);
@@ -91,7 +103,7 @@
     document.body.classList.remove("spa-loading");
   }
 
-  function swap(html, url, push) {
+  function swap(html, url, push, opts) {
     var frag = extractFragment(html);
     if (frag === null) { window.location.href = url; return; }
     var tpl = document.createElement("html");
@@ -99,7 +111,12 @@
     var meta = tpl.querySelector("template[data-spa-meta]");
     if (meta) meta.remove();
 
-    var main = mainEl();
+    // keepScroll: saving the same page must not yank the editor back to the
+    // top — restore the previous scroll position after the fragment lands.
+    var keep = !!(opts && opts.keepScroll);
+    var main0 = mainEl();
+    var sy = window.scrollY, mst = main0.scrollTop;
+    var main = main0;
     main.style.opacity = "0";
     setTimeout(function () {
       main.innerHTML = tpl.innerHTML;
@@ -107,8 +124,13 @@
       updateSidebar(meta, url);
       setTitle(meta, url);
       main.style.opacity = "1";
-      main.scrollTop = 0;
-      window.scrollTo(0, 0);
+      if (keep) {
+        main.scrollTop = Math.min(mst, Math.max(0, main.scrollHeight - main.clientHeight));
+        window.scrollTo(0, sy);
+      } else {
+        main.scrollTop = 0;
+        window.scrollTo(0, 0);
+      }
     }, 90);
 
     if (push) {
@@ -144,7 +166,8 @@
         return;
       }
       var html = await res.text();
-      swap(html, res.url || href, opts.push !== false);
+      var keep = !!(opts.keepScroll && pathOf(res.url || href) === pathOf(location.href));
+      swap(html, res.url || href, opts.push !== false, { keepScroll: keep });
     } catch (err) {
       window.location.href = href; // graceful fallback → full page load
     } finally {
@@ -191,7 +214,9 @@
     // name="act" (move/remove/delete…) rely on it — append the submitter last
     // so PHP's "last value wins" keeps the same behaviour as a native submit.
     if (e.submitter && e.submitter.name) fd.append(e.submitter.name, e.submitter.value);
-    load(action, { method: "POST", body: fd });
+    // Every POST is a "save something" request; keep the scroll position so
+    // an admin editing far down the page does not get thrown back to the top.
+    load(action, { method: "POST", body: fd, keepScroll: true });
   });
 
   window.addEventListener("popstate", function () {

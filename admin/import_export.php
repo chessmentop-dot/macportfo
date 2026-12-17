@@ -96,8 +96,10 @@ function build_export(): array
     };
     $desktop['layout_dock'] = $layout('layout_dock', \Schema::DEFAULT_DOCK);
     $desktop['layout_mobile_home'] = $layout('layout_mobile_home', \Schema::DEFAULT_MOBILE_HOME);
+    $desktop['layout_mobile_home2'] = $layout('layout_mobile_home2', \Schema::DEFAULT_MOBILE_HOME2);
     $desktop['layout_mobile_dock'] = $layout('layout_mobile_dock', \Schema::DEFAULT_MOBILE_DOCK);
     $desktop['layout_desktop_icons'] = $layout('layout_desktop_icons', \Schema::DEFAULT_DESKTOP_ICONS);
+    $desktop['layout_widgets'] = $layout('layout_widgets', \Schema::DEFAULT_WIDGETS);
 
     $files = [];
     try {
@@ -442,8 +444,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sets = [
                 'layout_dock' => \Schema::DEFAULT_DOCK,
                 'layout_mobile_home' => \Schema::DEFAULT_MOBILE_HOME,
+                'layout_mobile_home2' => \Schema::DEFAULT_MOBILE_HOME2,
                 'layout_mobile_dock' => \Schema::DEFAULT_MOBILE_DOCK,
                 'layout_desktop_icons' => \Schema::DEFAULT_DESKTOP_ICONS,
+                'layout_widgets' => \Schema::DEFAULT_WIDGETS,
             ];
             foreach ($sets as $k => $fallback) {
                 if (isset($d[$k]) && is_array($d[$k]) && $d[$k]) {

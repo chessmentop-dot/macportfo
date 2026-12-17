@@ -233,13 +233,16 @@ final class Schema
     ];
 
     /** Current schema version (used by Schema::upgrade for existing installs). */
-    public const VERSION = 3;
+    public const VERSION = 4;
 
     /** Default desktop/dock layouts (referenced app ids; "|" = separator). */
-    public const DEFAULT_DOCK = ["finder", "safari", "notes", "blog", "music", "photos", "terminal", "vscode", "contact", "resume", "settings", "|", "mail", "github", "telegram", "|", "trash"];
-    public const DEFAULT_MOBILE_HOME = ["safari", "blog", "notes", "music", "photos", "finder", "terminal", "vscode", "resume", "settings", "github", "telegram", "mail", "contact", "trash"];
+    public const DEFAULT_DOCK = ["finder", "safari", "notes", "blog", "music", "photos", "|", "mail", "contact", "settings", "trash"];
+    public const DEFAULT_MOBILE_HOME = ["finder", "safari", "notes", "blog", "music", "photos", "terminal", "vscode"];
+    public const DEFAULT_MOBILE_HOME2 = ["contact", "resume", "settings", "mail", "github", "telegram"];
     public const DEFAULT_MOBILE_DOCK = ["safari", "notes", "contact", "mail"];
-    public const DEFAULT_DESKTOP_ICONS = ["projects", "readme", "resume"];
+    public const DEFAULT_DESKTOP_ICONS = ["projects", "readme", "resume", "terminal", "vscode", "github", "telegram"];
+    /** Order of the desktop widget column (see Desktop::buildWidgets). */
+    public const DEFAULT_WIDGETS = ["hello", "profile", "clock"];
 
     public static function migrate(): void
     {
@@ -274,6 +277,35 @@ final class Schema
             self::migrate();
             self::seedDesktopSettings();
         }
+        // v3 → v4: split the app launchers across dock + desktop grid, and
+        // give the mobile home a second page + configurable widget order.
+        // Only layouts the owner never customized (still equal to the old
+        // defaults) are rewritten; personal edits are left untouched.
+        if ($ver < 4) {
+            $old = [
+                'layout_dock'          => '["finder","safari","notes","blog","music","photos","terminal","vscode","contact","resume","settings","|","mail","github","telegram","|","trash"]',
+                'layout_desktop_icons' => '["projects","readme","resume"]',
+                'layout_mobile_home'   => '["safari","blog","notes","music","photos","finder","terminal","vscode","resume","settings","github","telegram","mail","contact","trash"]',
+            ];
+            $new = [
+                'layout_dock'          => json_encode(self::DEFAULT_DOCK),
+                'layout_desktop_icons' => json_encode(self::DEFAULT_DESKTOP_ICONS),
+                'layout_mobile_home'   => json_encode(self::DEFAULT_MOBILE_HOME),
+            ];
+            foreach ($old as $key => $json) {
+                if (settings($key) === null || settings($key) === $json) {
+                    self::setSetting($key, $new[$key]);
+                }
+            }
+            foreach (['layout_mobile_home2' => self::DEFAULT_MOBILE_HOME2, 'layout_widgets' => self::DEFAULT_WIDGETS] as $key => $def) {
+                if (settings($key) === null) {
+                    self::setSetting($key, json_encode($def));
+                }
+            }
+            // Heals installs whose seed never completed (older install.php
+            // builds could not load helpers.php → hero/layout rows missing).
+            self::seedDesktopSettings();
+        }
         self::setSetting('schema_ver', (string)self::VERSION);
     }
 
@@ -293,8 +325,10 @@ final class Schema
             'hero_skills_en' => "Web development with Python & Django\nMobile apps with Flutter\nMachine learning & computer vision\nFrom idea to deployed product",
             'layout_dock' => json_encode(self::DEFAULT_DOCK),
             'layout_mobile_home' => json_encode(self::DEFAULT_MOBILE_HOME),
+            'layout_mobile_home2' => json_encode(self::DEFAULT_MOBILE_HOME2),
             'layout_mobile_dock' => json_encode(self::DEFAULT_MOBILE_DOCK),
             'layout_desktop_icons' => json_encode(self::DEFAULT_DESKTOP_ICONS),
+            'layout_widgets' => json_encode(self::DEFAULT_WIDGETS),
         ];
         foreach ($defaults as $k => $v) {
             if (settings($k) === null) {

@@ -81,6 +81,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') ==
         try {
             require_once $root . '/app/db.php';
             require_once $root . '/app/schema.php';
+            require_once $root . '/app/helpers.php'; // Schema::seed*() read settings()
             Database::init($cfg);
             Schema::migrate();
             Schema::seed();

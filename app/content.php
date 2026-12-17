@@ -231,8 +231,10 @@ final class Content
             'files'          => self::deskFiles($lang),
             'dockLayout'     => self::layout('layout_dock', Schema::DEFAULT_DOCK),
             'mobileHome'     => self::layout('layout_mobile_home', Schema::DEFAULT_MOBILE_HOME),
+            'mobileHome2'    => self::layout('layout_mobile_home2', Schema::DEFAULT_MOBILE_HOME2),
             'mobileDock'     => self::layout('layout_mobile_dock', Schema::DEFAULT_MOBILE_DOCK),
             'desktopIcons'   => self::layout('layout_desktop_icons', Schema::DEFAULT_DESKTOP_ICONS),
+            'widgets'        => self::layout('layout_widgets', Schema::DEFAULT_WIDGETS),
             'customIcons'    => Icons::siteMap(),
             'defaultIcons'   => Icons::defaultMap(),
         ];

@@ -580,16 +580,53 @@ html.dark .contact-card .c-avail { color: #4cd964; }
   .desktop-icons, .widgets { display: none !important; }
   .dock { display: none !important; }
 
-  .ios-home {
+  /* Paged home: profile widget + first app grid on page 1, the rest on
+     page 2; swipe left/right like a real phone. */
+  .ios-home-wrap {
     position: fixed; inset: 0; z-index: 500;
-    padding: calc(var(--menubar-h) + 14px) 20px 110px;
+    padding: calc(var(--menubar-h) + 8px) 0 112px;
+    overflow: hidden;
+    touch-action: pan-y;
+    -webkit-user-select: none; user-select: none;
+  }
+  .ios-pages {
+    display: flex;
+    height: 100%;
+    will-change: transform;
+  }
+  .ios-page {
+    flex: 0 0 100%; min-width: 100%;
+    padding: 6px 20px 14px;
+    overflow-y: auto; overflow-x: hidden;
+    display: flex; flex-direction: column;
+    align-items: stretch;
+  }
+  .ios-page .widget {
+    width: 100%; max-width: 380px;
+    margin: 0 auto 20px;
+    flex: none;
+  }
+  .ios-grid {
+    flex: none;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     grid-auto-rows: max-content;
     gap: 20px 6px;
     align-content: start;
-    overflow-y: auto;
   }
+  .ios-dots {
+    position: fixed; z-index: 505;
+    bottom: 96px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px;
+    padding: 6px;
+  }
+  .ios-dot {
+    width: 7px; height: 7px; padding: 0; border: 0;
+    border-radius: 50%;
+    background: rgb(255 255 255 / .38);
+    cursor: pointer;
+  }
+  .ios-dot.active { background: #fff; }
   .ios-app { display: grid; justify-items: center; gap: 6px; }
   .ios-app img, .ios-app svg { width: 56px; height: 56px; filter: drop-shadow(0 5px 10px rgb(0 0 0 / .3)); }
   .ios-app span {
@@ -644,5 +681,5 @@ html.dark .contact-card .c-avail { color: #4cd964; }
 }
 
 @media (min-width: 768px) {
-  .ios-home, .ios-dock { display: none !important; }
+  .ios-home-wrap, .ios-dots, .ios-dock { display: none !important; }
 }

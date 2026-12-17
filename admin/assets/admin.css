@@ -199,3 +199,37 @@ legend { font-size: 12.5px; font-weight: 700; color: var(--text-2); padding: 0 8
   .side-sec, .side-foot { display: none; }
   .main { padding: 18px 14px; }
 }
+
+/* ── Layout editor (apps page) ───────────────────────────────────────── */
+.save-bar {
+  position: sticky; top: 12px; z-index: 30;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  box-shadow: 0 8px 26px rgb(15 23 42 / .14);
+}
+.save-bar .save-hint { margin-inline-start: auto; font-size: 12.5px; color: var(--text-2); }
+.save-bar .save-hint.dirty { color: var(--amber); font-weight: 700; }
+.save-bar .save-hint.err { color: var(--red); font-weight: 700; }
+.save-bar.is-dirty { outline: 1.5px solid var(--amber); outline-offset: 2px; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.layout-sec h2 { margin-bottom: 4px; }
+.layout-sec .sec-hint { margin: 0 0 12px; font-size: 12.5px; }
+.sec-list { display: flex; flex-direction: column; gap: 6px; min-height: 34px; }
+.sec-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 10px;
+  border: .5px solid var(--line); border-radius: 10px;
+  background: var(--surface);
+  cursor: grab;
+}
+.sec-row.is-sep { background: #f6f7fa; }
+.sec-row.dragging { opacity: .4; }
+.sec-row.drop-before { box-shadow: 0 -2px 0 0 var(--accent); }
+.sec-row.drop-after { box-shadow: 0 2px 0 0 var(--accent); }
+.sec-num { width: 26px; flex: none; color: var(--text-2); font-size: 12px; }
+.sec-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sec-label small { color: var(--text-2); font-weight: 400; }
+.sec-ops { display: flex; gap: 4px; flex: none; }
+.sec-empty {
+  padding: 12px; border: 1.5px dashed var(--line); border-radius: 10px;
+  color: var(--text-2); font-size: 12.5px; text-align: center;
+}

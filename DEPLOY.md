@@ -200,6 +200,11 @@ if ($request_uri ~ ^(.*)/index(\.php)?($|\?)) { return 301 $1/; }
 2. **`.htaccess` آپلود نشده.** این فایل مخفی است؛ در File Manager با **Settings → Show Hidden Files** وجود آن را کنار `index.php` چک کنید. بدون این فایل، آدرس‌های تمیز مثل `/install` و `/admin` به صفحه PHP منتقل نمی‌شوند و 404 می‌گیرند.
 3. **Document Root با محل فایل‌ها نمی‌خواند.** اگر فایل‌ها در `public_html/example.com/mac` هستند ولی Document Root دامنه روی `public_html/example.com` است، یا در cPanel → Domains مقدار Document Root را روی پوشه `mac` بگذارید، یا سایت را از `https://example.com/mac/` باز کنید — نصب‌کننده خودش به `/mac/install` می‌رود.
 
+### «اتصال به دیتابیس ناموفق بود: … 1101 BLOB, TEXT, GEOMETRY or JSON column … can't have a default value»
+
+- این خطا یعنی اتصال و دسترسی‌ها **درست** هستند ولی ساختار جداول نسخهٔ قدیمی با MySQL سازگار نیست (MySQL برخلاف MariaDB اجازهٔ DEFAULT روی ستون‌های TEXT/JSON را نمی‌دهد).
+- در نسخه‌های اولیهٔ ZIP رخ می‌داد. **آخرین ZIP را بگیرید** و دوباره Extract کنید و نصب را از اول اجرا کنید؛ نیازی به پاک‌کردن دیتابیس نیست (جداول ناقص قبلی به‌صورت خودکار تکمیل می‌شوند).
+
 ### «خطای اتصال به دیتابیس / Database connection error»
 
 - اطلاعات `config/config.php` را با بخش MySQL® Databases چک کنید (نام دیتابیس و کاربر باید **با پیشوند** کامل باشند).

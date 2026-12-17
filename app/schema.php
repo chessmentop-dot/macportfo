@@ -43,7 +43,7 @@ final class Schema
             `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
             `category_fa` VARCHAR(120) NOT NULL,
             `category_en` VARCHAR(120) NOT NULL,
-            `items_json` MEDIUMTEXT NOT NULL DEFAULT '[]',
+            `items_json` MEDIUMTEXT NULL,
             `sort_order` INT NOT NULL DEFAULT 0
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
         'experience' => "CREATE TABLE IF NOT EXISTS `{table}` (

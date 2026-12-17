@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700">
+<defs><linearGradient id="pg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0642b"/><stop offset="1" stop-color="#8a2a3a"/></linearGradient></defs>
+<rect width="1200" height="700" fill="url(#pg2)"/>
+<circle cx="1000" cy="120" r="200" fill="#fff" opacity="0.1"/>
+<circle cx="220" cy="600" r="260" fill="#0b1c33" opacity="0.12"/>
+<rect x="120" y="250" width="60" height="8" rx="4" fill="#fff" opacity="0.5"/>
+<text x="120" y="360" font-family="sans-serif" font-weight="700" font-size="58" fill="#fff">10 CSS tips</text>
+<text x="120" y="430" font-family="sans-serif" font-size="26" fill="#fff" opacity="0.6">Blog · article 2</text>
+</svg>

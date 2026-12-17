@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+<defs><linearGradient id="mc3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6c343"/><stop offset="0.5" stop-color="#e0642b"/><stop offset="1" stop-color="#5a2a3a"/></linearGradient></defs>
+<rect width="600" height="600" fill="url(#mc3)"/>
+<circle cx="300" cy="300" r="150" fill="none" stroke="#ffffff" stroke-width="8" opacity="0.5"/>
+<circle cx="300" cy="300" r="90" fill="none" stroke="#ffffff" stroke-width="6" opacity="0.6"/>
+<circle cx="300" cy="300" r="26" fill="#ffffff" opacity="0.9"/>
+<text x="300" y="540" font-family="sans-serif" font-size="30" fill="#ffffff" text-anchor="middle" opacity="0.75">Sample Track 3</text>
+</svg>

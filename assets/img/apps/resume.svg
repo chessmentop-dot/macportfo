@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs><filter id="d" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.18"/></filter></defs>
+<g>
+  <path d="M28 10h50l22 22v86a8 8 0 0 1-8 8H36a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8z" fill="#fff" stroke="#e3e5ea"/>
+  <path d="M78 10v22h22" fill="#f1f3f7"/>
+  <rect x="38" y="48" width="52" height="7" rx="3.5" fill="#e8433f"/>
+  <rect x="38" y="62" width="42" height="5" rx="2.5" fill="#c9ccd6"/>
+  <rect x="38" y="73" width="46" height="5" rx="2.5" fill="#c9ccd6"/>
+  <rect x="38" y="84" width="38" height="5" rx="2.5" fill="#c9ccd6"/>
+  <rect x="38" y="98" width="30" height="5" rx="2.5" fill="#c9ccd6"/></g>
+</svg>

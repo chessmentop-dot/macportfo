@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+<rect width="1200" height="800" fill="#10131d"/>
+<rect x="0" y="0" width="1200" height="64" fill="#1c2030"/>
+  <circle cx="36" cy="32" r="9" fill="#ff5f57"/><circle cx="64" cy="32" r="9" fill="#febc2e"/><circle cx="92" cy="32" r="9" fill="#28c840"/>
+  <rect x="420" y="16" width="360" height="32" rx="16" fill="#2a3046"/>
+  <text x="600" y="38" font-family="monospace" font-size="16" fill="#8a93ad" text-anchor="middle">example.com</text><rect x="0" y="64" width="230" height="736" fill="#171b2a"/>
+  <rect x="28" y="110" width="170" height="16" rx="8" fill="#2c3348"/>
+  <rect x="28" y="146" width="150" height="14" rx="7" fill="#232940"/>
+  <rect x="28" y="176" width="160" height="14" rx="7" fill="#232940"/>
+  <rect x="28" y="206" width="140" height="14" rx="7" fill="#232940"/>
+  <rect x="28" y="236" width="165" height="14" rx="7" fill="#232940"/>
+<text x="270" y="760" font-family="sans-serif" font-size="22" fill="#5d6580">Sales dashboard</text>
+
+  <rect x="270" y="100" width="250" height="120" rx="14" fill="#232940"/>
+  <rect x="540" y="100" width="250" height="120" rx="14" fill="#232940"/>
+  <rect x="810" y="100" width="250" height="120" rx="14" fill="#232940"/>
+  <rect x="270" y="250" width="790" height="300" rx="14" fill="#232940"/>
+  <polyline points="300,500 380,430 460,460 540,380 620,420 700,340 780,390 860,320 940,360 1020,300" fill="none" stroke="#4da3ff" stroke-width="6" stroke-linecap="round"/>
+  <rect x="270" y="580" width="380" height="180" rx="14" fill="#232940"/>
+  <rect x="290" y="690" width="40" height="46" fill="#4da3ff" rx="6"/>
+  <rect x="345" y="650" width="40" height="86" fill="#43c96b" rx="6"/>
+  <rect x="400" y="620" width="40" height="116" fill="#f6c343" rx="6"/>
+  <rect x="455" y="670" width="40" height="66" fill="#e85d5d" rx="6"/>
+  <rect x="690" y="580" width="370" height="180" rx="14" fill="#232940"/>
+  <circle cx="875" cy="670" r="60" fill="none" stroke="#43c96b" stroke-width="16" stroke-dasharray="240 120"/>
+</svg>

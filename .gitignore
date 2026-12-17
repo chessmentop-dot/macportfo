@@ -1,0 +1,12 @@
+# local/dev artifacts
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+data/php-error.log
+config/config.php
+uploads/*
+!uploads/.htaccess
+!uploads/*/
+!uploads/*/.gitkeep
+.DS_Store
+Thumbs.db

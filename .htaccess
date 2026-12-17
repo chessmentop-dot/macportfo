@@ -1,0 +1,42 @@
+# macportfo — Apache config for cPanel shared hosting
+
+Options -Indexes
+DirectoryIndex index.php index.html
+
+# UTF-8 everywhere
+AddDefaultCharset UTF-8
+
+# ── Security headers (works if mod_headers is enabled; harmless otherwise)
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set X-XSS-Protection "1; mode=block"
+</IfModule>
+
+# ── Protect internal files
+<FilesMatch "\.(sql|md|log|sqlite|sqlite3|db)$">
+  Require all denied
+</FilesMatch>
+
+# config/ and app/ are PHP includes only — never serve them
+RedirectMatch 404 ^(?!.*/(assets|api|admin|uploads)(/|$)).*/(config|app|data)/.*$
+
+# block direct access to data dir
+RedirectMatch 404 ^.*/data/.*$
+
+# ── Optional: pretty 404 → home
+# ErrorDocument 404 /index.php
+
+# ── Modest caching for static assets
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/svg+xml "access plus 7 days"
+  ExpiresByType image/jpeg "access plus 7 days"
+  ExpiresByType image/png "access plus 7 days"
+  ExpiresByType image/webp "access plus 7 days"
+  ExpiresByType audio/mpeg "access plus 7 days"
+  ExpiresByType text/css "access plus 2 days"
+  ExpiresByType application/javascript "access plus 2 days"
+  ExpiresByType font/woff2 "access plus 30 days"
+</IfModule>

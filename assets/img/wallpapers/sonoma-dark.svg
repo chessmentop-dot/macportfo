@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1600" preserveAspectRatio="xMidYMid slice">
+<defs>
+  <linearGradient id="base" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#1a1f3c"/><stop offset="0.5" stop-color="#131632"/><stop offset="1" stop-color="#0b0d1e"/></linearGradient>
+  <filter id="blur2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="180"/></filter>
+</defs>
+<rect width="2560" height="1600" fill="url(#base)"/>
+<g filter="url(#blur2)"><ellipse cx="1900" cy="400" rx="700" ry="420" fill="#3f4bd8" opacity="0.45"/>
+<ellipse cx="500" cy="1300" rx="800" ry="460" fill="#1d2c6b" opacity="0.5"/>
+<ellipse cx="1500" cy="1500" rx="900" ry="500" fill="#8a3fd8" opacity="0.25"/>
+<ellipse cx="2200" cy="1200" rx="500" ry="300" fill="#2a7fd8" opacity="0.3"/></g>
+</svg>

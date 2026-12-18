@@ -416,7 +416,16 @@
       $$(".notes-list-item", body).forEach((b) => b.classList.toggle("active", b.dataset.note === id));
       views[id]();
     };
-    $$(".notes-list-item", body).forEach((b) => b.addEventListener("click", () => open(b.dataset.note)));
+    $$(".notes-list-item", body).forEach((b) => b.addEventListener("click", () => {
+      open(b.dataset.note);
+      // keep the address bar in sync on desktop (/about, /skills, …)
+      if (!isMobile() && window.Router) {
+        const p = Router.pathFor("notes", { note: b.dataset.note });
+        if (p) Router.push(p);
+      }
+    }));
+    // Router (browser back/forward) re-opens the note matching the URL.
+    rec.reopen = (d) => open((d && d.note) || "about");
     open((data && data.note) || "about");
   }
 
@@ -459,10 +468,31 @@
           </div>
         </div>`;
       $(".article-back", main).addEventListener("click", () => {
-        if (!(isMobile() && window.MNav && MNav.viewBack(rec.el.id))) list();
+        // Phone: in-app back pops the MNav frame; desktop: use real history
+        // when the article was pushed, otherwise swap URL without a frame.
+        if (isMobile() && window.MNav && MNav.viewBack(rec.el.id)) return;
+        if (!isMobile() && window.Router) {
+          if (history.state && history.state.mp === "spa") { history.back(); return; }
+          list();
+          Router.replace(Router.pathFor("blog", {}));
+          return;
+        }
+        list();
       });
-      if (opts.push && isMobile() && window.MNav) MNav.pushView(rec.el.id, list);
+      if (opts.push) {
+        const path = window.Router ? Router.pathFor("blog", { post: p.slug }) : null;
+        if (isMobile() && window.MNav) MNav.pushView(rec.el.id, list, path);
+        else if (path) Router.push(path);
+      }
       main.scrollTop = 0;
+    };
+
+    // Router (browser back/forward) re-renders list or article from the URL.
+    rec.reopen = (d) => {
+      if (d && d.post) {
+        const p = SITE.posts.find((x) => x.slug === d.post);
+        if (p) article(p); else list();
+      } else list();
     };
 
     if (data && data.post) {
@@ -685,7 +715,9 @@
       btn.disabled = true;
       btn.textContent = M.sending;
       try {
-        const res = await fetch(url("api"), {
+        // Trailing slash: a bare "/api" can be 301-redirected by Apache,
+        // which would turn this POST into a body-less GET.
+        const res = await fetch(url("api/"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "contact", name, email, subject, message }),

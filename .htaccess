@@ -29,11 +29,26 @@ RedirectMatch 404 ^.*/data/.*$
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # ── API must NEVER be externally redirected ─────────────────────────
+  # A 301 on "POST /api" (mod_dir DirectorySlash or the .php→clean rule)
+  # turns the request into GET and silently drops the JSON body — contact
+  # messages and visit analytics would never reach the server. Both calls
+  # are internally rewritten instead (POST bodies stay intact).
+  RewriteRule ^api/?$ api/index.php [L]
+  RewriteRule ^api(/.*)?$ - [L]
+
+  # ── Dynamic SEO files (rendered from the database) ──────────────────
+  RewriteRule ^sitemap\.xml$ sitemap.php [L]
+  RewriteRule ^robots\.txt$  robots.php  [L]
+
   # 1) /index.php and /admin/index.php → "/" and "/admin/"
+  #    (GET/HEAD only: external redirects would destroy POST bodies)
+  RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
   RewriteCond %{THE_REQUEST} \s([^\s?]*)/index(\.php)?[\s?] [NC]
   RewriteRule ^ %1/ [R=301,L]
 
-  # 2) any direct ".php" request → clean URL (external 301)
+  # 2) any direct ".php" request → clean URL (external 301, GET/HEAD only)
+  RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
   RewriteCond %{THE_REQUEST} \s([^\s?]*)\.php[\s?] [NC]
   RewriteRule ^ %1 [R=301,L]
 
@@ -42,10 +57,17 @@ RedirectMatch 404 ^.*/data/.*$
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteCond %{REQUEST_FILENAME}.php -f
   RewriteRule ^(.+)$ $1.php [L]
+
+  # 4) front controller: every other pretty URL goes to index.php, which
+  #    renders the matching section as a deep link (/about, /skills,
+  #    /blog/<slug>, …) or 301-redirects unknown paths to the domain root.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.php [L]
 </IfModule>
 
-# ── Optional: pretty 404 → home
-# ErrorDocument 404 /index.php
+# ── Unknown paths that never reach PHP (missing files under real dirs) ──
+ErrorDocument 404 /index.php
 
 # ── Modest caching for static assets
 <IfModule mod_expires.c>

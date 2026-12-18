@@ -233,3 +233,9 @@ legend { font-size: 12.5px; font-weight: 700; color: var(--text-2); padding: 0 8
   padding: 12px; border: 1.5px dashed var(--line); border-radius: 10px;
   color: var(--text-2); font-size: 12.5px; text-align: center;
 }
+
+/* ── Widgets manager (admin/widgets.php) ─────────────────────────────── */
+.wgt-grip { flex: none; color: #9aa0af; font-size: 15px; cursor: grab; }
+.wgt-name { flex: 1; min-width: 0; font-weight: 600; font-size: 13.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wgt-size { max-width: 120px; }
+#widgetsList { display: flex; flex-direction: column; gap: 6px; }

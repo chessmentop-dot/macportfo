@@ -234,7 +234,8 @@ final class Content
             'mobileHome2'    => self::layout('layout_mobile_home2', Schema::DEFAULT_MOBILE_HOME2),
             'mobileDock'     => self::layout('layout_mobile_dock', Schema::DEFAULT_MOBILE_DOCK),
             'desktopIcons'   => self::layout('layout_desktop_icons', Schema::DEFAULT_DESKTOP_ICONS),
-            'widgets'        => self::layout('layout_widgets', Schema::DEFAULT_WIDGETS),
+            'widgets'        => Schema::normalizeWidgets(settings('layout_widgets', null)),
+            'widgetsPos'     => Schema::widgetsPos(),
             'customIcons'    => Icons::siteMap(),
             'defaultIcons'   => Icons::defaultMap(),
         ];

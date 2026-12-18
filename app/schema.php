@@ -233,7 +233,7 @@ final class Schema
     ];
 
     /** Current schema version (used by Schema::upgrade for existing installs). */
-    public const VERSION = 4;
+    public const VERSION = 5;
 
     /** Default desktop/dock layouts (referenced app ids; "|" = separator). */
     public const DEFAULT_DOCK = ["finder", "safari", "notes", "blog", "music", "photos", "|", "mail", "contact", "settings", "trash"];
@@ -241,8 +241,72 @@ final class Schema
     public const DEFAULT_MOBILE_HOME2 = ["contact", "resume", "settings", "mail", "github", "telegram"];
     public const DEFAULT_MOBILE_DOCK = ["safari", "notes", "contact", "mail"];
     public const DEFAULT_DESKTOP_ICONS = ["projects", "readme", "resume", "terminal", "vscode", "github", "telegram"];
-    /** Order of the desktop widget column (see Desktop::buildWidgets). */
-    public const DEFAULT_WIDGETS = ["hello", "profile", "clock"];
+
+    /** Widget catalogue: every widget type the front-end can render. */
+    public const WIDGET_CATALOG = [
+        'hello'    => ['fa' => 'ویجت خوش‌آمدگویی',  'en' => 'Welcome widget'],
+        'profile'  => ['fa' => 'ویجت پروفایل',       'en' => 'Profile widget'],
+        'clock'    => ['fa' => 'ویجت ساعت و تاریخ',  'en' => 'Clock widget'],
+        'projects' => ['fa' => 'ویجت پروژه‌های منتخب', 'en' => 'Featured projects widget'],
+        'posts'    => ['fa' => 'ویجت آخرین نوشته‌ها', 'en' => 'Latest posts widget'],
+        'skills'   => ['fa' => 'ویجت مهارت‌ها',       'en' => 'Skills widget'],
+        'contact'  => ['fa' => 'ویجت ارتباط با من',   'en' => 'Contact widget'],
+    ];
+
+    /** Default desktop widget set: ordered cards with adjustable size (sm|md|lg). */
+    public const DEFAULT_WIDGETS = [
+        ['type' => 'hello',   'size' => 'md'],
+        ['type' => 'profile', 'size' => 'md'],
+        ['type' => 'clock',   'size' => 'sm'],
+    ];
+    /** Where the widget zone sits on the desktop. */
+    public const DEFAULT_WIDGETS_POS = ['side' => 'end', 'valign' => 'top'];
+
+    /**
+     * Normalise a stored layout_widgets value into the structured card form.
+     * Accepts the legacy ordered id list (["hello",…]) and the new object list.
+     */
+    public static function normalizeWidgets($raw): array
+    {
+        $arr = is_array($raw) ? $raw : json_decode((string)$raw, true);
+        if (!is_array($arr)) {
+            $arr = self::DEFAULT_WIDGETS;
+        }
+        $out = [];
+        $seen = [];
+        foreach ($arr as $k => $v) {
+            if (is_string($v)) {
+                $v = ['type' => $v, 'size' => 'md'];
+            }
+            if (!is_array($v)) {
+                continue;
+            }
+            $type = (string)($v['type'] ?? $k);
+            if (!isset(self::WIDGET_CATALOG[$type]) || isset($seen[$type])) {
+                continue;
+            }
+            $size = in_array($v['size'] ?? 'md', ['sm', 'md', 'lg'], true) ? $v['size'] : 'md';
+            $seen[$type] = true;
+            $out[] = ['type' => $type, 'size' => $size];
+        }
+        return $out;
+    }
+
+    /** Normalised widgets position (side: start|end, valign: top|middle|bottom). */
+    public static function widgetsPos(): array
+    {
+        $pos = ['side' => 'end', 'valign' => 'top'];
+        $raw = json_decode((string)settings('layout_widgets_pos', ''), true);
+        if (is_array($raw)) {
+            if (in_array($raw['side'] ?? '', ['start', 'end'], true)) {
+                $pos['side'] = $raw['side'];
+            }
+            if (in_array($raw['valign'] ?? '', ['top', 'middle', 'bottom'], true)) {
+                $pos['valign'] = $raw['valign'];
+            }
+        }
+        return $pos;
+    }
 
     public static function migrate(): void
     {
@@ -306,6 +370,21 @@ final class Schema
             // builds could not load helpers.php → hero/layout rows missing).
             self::seedDesktopSettings();
         }
+        // v4 → v5: structured widget cards (add/remove/size/position in the
+        // admin panel). The legacy ordered id list is converted in place;
+        // personal orders are preserved.
+        if ($ver < 5) {
+            $legacy = settings('layout_widgets');
+            $arr = is_array($legacy) ? $legacy : json_decode((string)$legacy, true);
+            $isOldList = is_array($arr) && array_values($arr) === $arr
+                && array_reduce($arr, fn($c, $x) => $c && is_string($x), true);
+            if ($isOldList || $legacy === null || $arr === null) {
+                self::setSetting('layout_widgets', json_encode(self::DEFAULT_WIDGETS, JSON_UNESCAPED_UNICODE));
+            }
+            if (settings('layout_widgets_pos') === null) {
+                self::setSetting('layout_widgets_pos', json_encode(self::DEFAULT_WIDGETS_POS, JSON_UNESCAPED_UNICODE));
+            }
+        }
         self::setSetting('schema_ver', (string)self::VERSION);
     }
 
@@ -328,7 +407,8 @@ final class Schema
             'layout_mobile_home2' => json_encode(self::DEFAULT_MOBILE_HOME2),
             'layout_mobile_dock' => json_encode(self::DEFAULT_MOBILE_DOCK),
             'layout_desktop_icons' => json_encode(self::DEFAULT_DESKTOP_ICONS),
-            'layout_widgets' => json_encode(self::DEFAULT_WIDGETS),
+            'layout_widgets' => json_encode(self::DEFAULT_WIDGETS, JSON_UNESCAPED_UNICODE),
+            'layout_widgets_pos' => json_encode(self::DEFAULT_WIDGETS_POS, JSON_UNESCAPED_UNICODE),
         ];
         foreach ($defaults as $k => $v) {
             if (settings($k) === null) {

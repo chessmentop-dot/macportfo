@@ -13,7 +13,10 @@
   window.t = window.t || ((k) => k);
 
   const BASE = (function () {
-    // base path of index.php (works in subfolders too)
+    // base path of index.php — served by PHP ("SITE.base") so deep links
+    // like /blog/<slug> don't corrupt it; falls back to the folder of the
+    // current page (works when JS runs without the PHP embed).
+    if (typeof SITE.base === "string") return SITE.base;
     const dir = location.pathname.replace(/\/[^\/]*$/, "");
     return dir.endsWith("/") ? dir.slice(0, -1) : dir;
   })();
@@ -59,9 +62,14 @@
     ? SITE.mobileDock : ["safari", "notes", "contact", "mail"];
   const DESKTOP_ICONS = Array.isArray(SITE.desktopIcons) && SITE.desktopIcons.length
     ? SITE.desktopIcons : ["projects", "readme", "resume", "terminal", "vscode", "github", "telegram"];
-  // Desktop widget column order (hello / profile / clock), admin-editable.
-  const WIDGET_LAYOUT = Array.isArray(SITE.widgets) && SITE.widgets.length
-    ? SITE.widgets : ["hello", "profile", "clock"];
+  // Desktop widget cards (structured: type + size), fully admin-editable.
+  const WIDGET_CATALOG = ["hello", "profile", "clock", "projects", "posts", "skills", "contact"];
+  const WIDGETS_RAW = Array.isArray(SITE.widgets) ? SITE.widgets : [];
+  const WIDGET_LAYOUT = WIDGETS_RAW.length
+    ? WIDGETS_RAW.filter((w) => w && WIDGET_CATALOG.includes(w.type))
+    : [{ type: "hello", size: "md" }, { type: "profile", size: "md" }, { type: "clock", size: "sm" }];
+  const WIDGETS_POS = (SITE.widgetsPos && typeof SITE.widgetsPos === "object")
+    ? SITE.widgetsPos : { side: "end", valign: "top" };
 
   const WIN_DEFAULTS = {
     finder:   { w: 720, h: 480 },
@@ -130,29 +138,45 @@
   const Track = {
     queue: [],
     timer: null,
+    sentAny: false,
     send(ev, target = "", kind = "site") {
       if (BOT_RX.test(navigator.userAgent || "")) return;
       this.queue.push({ e: ev, t: String(target || ""), k: kind, l: SITE.lang });
-      if (this.queue.length >= 8) this.flush();
+      // The first event of a visit (the pageview) goes out immediately —
+      // phones often switch away within seconds and a delayed batch would
+      // never be delivered. Later events keep the small batching delay.
+      if (!this.sentAny || this.queue.length >= 8) this.flush();
       else { clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 2500); }
+    },
+    post(payload) {
+      // Trailing slash on purpose: without it some Apache hosts 301-redirect
+      // "POST /api" to "/api/", which turns it into GET and drops the body.
+      try {
+        const ok = navigator.sendBeacon &&
+          navigator.sendBeacon(url("api/"), new Blob([payload], { type: "application/json" }));
+        if (!ok) throw new Error("beacon rejected");
+      } catch {
+        fetch(url("api/"), { method: "POST", keepalive: true, credentials: "same-origin",
+          headers: { "Content-Type": "application/json" }, body: payload }).catch(() => {});
+      }
     },
     flush() {
       if (!this.queue.length) return;
+      this.sentAny = true;
+      clearTimeout(this.timer);
       const batch = this.queue.slice(0, 10);
       this.queue = this.queue.slice(10);
-      const payload = JSON.stringify({ action: "track", events: batch, ref: document.referrer || "" });
-      try {
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon(url("api"), new Blob([payload], { type: "application/json" }));
-        } else {
-          fetch(url("api"), { method: "POST", keepalive: true, credentials: "same-origin",
-            headers: { "Content-Type": "application/json" }, body: payload });
-        }
-      } catch {}
-      if (this.queue.length) setTimeout(() => this.flush(), 4000);
+      this.post(JSON.stringify({ action: "track", events: batch, ref: document.referrer || "" }));
+      if (this.queue.length) setTimeout(() => this.flush(), 1500);
     },
   };
   window.Track = Track;
+  // Flush whatever is queued when the visitor leaves/switches away from the
+  // tab — this is what makes phone visits register reliably.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") Track.flush();
+  });
+  window.addEventListener("pagehide", () => Track.flush());
   Track.send("pageview", location.pathname.replace(/\/+$/, "") || "/");
 
   /* ── Theme & wallpaper ────────────────────────────────────────────── */
@@ -208,15 +232,16 @@
       window.addEventListener("popstate", () => this.onPop());
     },
 
-    push(frame) {
+    /** `url` (optional) makes the browser address bar follow the section. */
+    push(frame, url) {
       if (!isMobile()) return;
       this.stack.push(frame);
-      try { history.pushState({ mp: "nav" }, ""); } catch {}
+      try { history.pushState({ mp: "nav" }, "", url || ""); } catch {}
     },
 
     /** A view opened inside a window (article, project detail, folder…) */
-    pushView(recId, onPop) {
-      this.push({ type: "view", recId, onPop });
+    pushView(recId, onPop, url) {
+      this.push({ type: "view", recId, onPop }, url);
     },
 
     /** In-app back buttons: consume the top view frame of this window. */
@@ -259,6 +284,107 @@
     },
   };
   window.MNav = MNav;
+
+  /* ── Router: real URLs for SPA sections ───────────────────────────────
+     Every section keeps its macOS-window behavior, but now also owns a
+     real address (/about, /skills, /projects, /blog, /blog/<slug>, …):
+     • opening a window pushes its URL (pushState) on desktop;
+     • on phones MNav frames carry the URL so browser back stays in-site;
+     • a deep link (/blog/<slug> from Google or a chat) boots straight
+       into that section — boot.js opens SITE.route after the splash.    */
+  const ROUTE_OF = {
+    notes:   (d) => (d && d.note === "skills") ? "skills" : (d && d.note === "about" ? "about" : null),
+    blog:    (d) => (d && d.post) ? "blog/" + encodeURIComponent(String(d.post)) : "blog",
+    safari:  () => "projects",
+    resume:  () => "resume",
+    photos:  () => "photos",
+    music:   () => "music",
+    contact: () => "contact",
+    mail:    () => "mail",
+    finder:  (d) => (d && d.location === "trash") ? null : "files",
+    terminal: () => "terminal",
+    vscode:  () => "vscode",
+    settings: () => "settings",
+  };
+
+  const Router = {
+    /** Canonical site path for a window key (+data) or null. */
+    pathFor(key, data) {
+      const f = ROUTE_OF[key];
+      if (!f) return null;
+      const p = f(data || {});
+      return p ? `${BASE}/${p}` : null;
+    },
+
+    push(path) {
+      if (isMobile() || !path || path === location.pathname) return;
+      try { history.pushState({ mp: "spa" }, "", path + location.search); } catch {}
+    },
+
+    replace(path) {
+      if (isMobile() || !path) return;
+      try { history.replaceState({ mp: "route" }, "", path + location.search); } catch {}
+    },
+
+    /** Mark the entry state after a deep-link boot (back-safe navigation). */
+    markRoute() {
+      if (isMobile()) return;
+      try { history.replaceState({ mp: "route" }, "", location.pathname + location.search); } catch {}
+    },
+
+    /** Win.open hook — syncs the address bar with the opened section. */
+    onOpen(key, data) {
+      if (data && (data.fromRoute || data.noUrl)) return;
+      this.push(this.pathFor(key, data));
+    },
+
+    /** location.pathname → {app, data} using the same map as PHP. */
+    resolvePath(pathname) {
+      let p = pathname || "/";
+      try { p = decodeURIComponent(p); } catch {}
+      if (BASE && p.startsWith(BASE)) p = p.slice(BASE.length);
+      p = p.replace(/\/+/g, "/").replace(/^\/+|\/+$/g, "").toLowerCase();
+      if (!p) return null;
+      const blogM = p.match(/^blog\/(.+)$/);
+      if (blogM) return { app: "blog", data: { post: blogM[1] } };
+      const map = {
+        about: { app: "notes", data: { note: "about" } },
+        skills: { app: "notes", data: { note: "skills" } },
+        projects: { app: "safari", data: {} },
+        blog: { app: "blog", data: {} },
+        resume: { app: "resume", data: {} },
+        photos: { app: "photos", data: {} },
+        music: { app: "music", data: {} },
+        contact: { app: "contact", data: {} },
+        mail: { app: "mail", data: {} },
+        files: { app: "finder", data: {} },
+        terminal: { app: "terminal", data: {} },
+        vscode: { app: "vscode", data: {} },
+        settings: { app: "settings", data: {} },
+      };
+      return map[p] || null;
+    },
+
+    init() {
+      window.addEventListener("popstate", () => {
+        if (isMobile()) return; // phone history is MNav's business
+        const r = this.resolvePath(location.pathname);
+        if (!r) {
+          // back at the desktop → close every window
+          [...wins.values()].forEach((w) => { if (!w.closing) Win.close(w, { fromPop: true }); });
+          return;
+        }
+        const existing = Win.isOpen(r.app);
+        if (existing) {
+          Win.focus(existing);
+          if (typeof existing.reopen === "function") existing.reopen(r.data);
+        } else {
+          Win.open(r.app, { ...r.data, fromRoute: true });
+        }
+      });
+    },
+  };
+  window.Router = Router;
 
   /* ── Window manager ───────────────────────────────────────────────── */
   const layer = $("#windowsLayer");
@@ -337,12 +463,13 @@
         this.bindResize(rec);
       } else {
         // Browser back must close this window instead of leaving the site.
-        MNav.push({ type: "win", recId: id, onPop: null });
+        MNav.push({ type: "win", recId: id, onPop: null }, Router.pathFor(key, data));
       }
       setTimeout(() => elWin.classList.remove("opening"), 260);
       this.focus(rec);
       Dock.update();
       Track.send("open_app", key, key === "blog" ? "blog" : "site");
+      Router.onOpen(key, data);
       return rec;
     },
 
@@ -846,33 +973,47 @@
   }
 
   /* ── Widgets ──────────────────────────────────────────────────────── */
-  // Builders for every widget kind; the admin panel controls the order via
-  // the "widgets" layout (unknown / duplicate ids are skipped).
-  function profileWidgetEl() {
+  // Builders for every widget kind; the admin panel controls which widgets
+  // exist, their card size (sm/md/lg), their order and the zone position.
+  // Cards never scroll: content is clamped per size and a fit pass shrinks
+  // the zone instead of letting it overflow the screen.
+  const clampLines = (text, n) => {
+    const words = String(text || "").trim().split(/\s+/);
+    return words.length <= n * 3 ? text : words.slice(0, n * 3).join(" ") + "…";
+  };
+
+  function profileWidgetEl(compact = false) {
     const H = SITE.hero || {};
     const skills = Array.isArray(H.skills) ? H.skills : [];
-    const card = el("div", "widget widget-profile");
+    const shown = compact ? skills.slice(0, 4) : skills;
+    const extra = skills.length - shown.length;
+    const card = el("div", "widget widget-profile" + (compact ? " widget-mobile" : ""));
     card.innerHTML = `
       <div class="wp-top">
         <div class="avatar wp-avatar" style="background-image:url('${SITE.profile.photo ? esc(url(asset(SITE.profile.photo))) : ""}')">${SITE.profile.photo ? "" : esc(SITE.profile.initials)}</div>
-        <div class="w-title wp-name">${esc(H.name || SITE.profile.name)}</div>
+        <div class="wp-id">
+          <div class="w-title wp-name">${esc(H.name || SITE.profile.name)}</div>
+          <div class="wp-role">${esc(SITE.profile.role || "")}</div>
+        </div>
       </div>
-      <div class="w-text">${esc(H.welcome || "")}</div>
-      ${skills.length ? `<ul class="w-skills">${skills.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}`;
+      <div class="w-text wp-welcome">${esc(compact ? clampLines(H.welcome || "", 3) : (H.welcome || ""))}</div>
+      ${shown.length ? `<ul class="w-skills">${shown.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
+      ${extra > 0 ? `<div class="wp-more">+${extra}</div>` : ""}`;
     return card;
   }
 
   const WIDGET_BUILDERS = {
-    hello() {
+    hello(size) {
       const H = SITE.hero || {};
       const hello = el("div", "widget widget-hello");
+      const text = size === "sm" ? clampLines(H.text || t("widgets.helloText"), 3) : (H.text || t("widgets.helloText"));
       hello.innerHTML = `
         <div class="w-title">${esc(H.title || t("widgets.hello"))}</div>
-        <div class="w-text">${esc(H.text || t("widgets.helloText"))}</div>
-        ${SITE.profile.motto ? `<div class="w-text" style="margin-top:8px;opacity:.8">“${esc(SITE.profile.motto)}”</div>` : ""}`;
+        <div class="w-text">${esc(text)}</div>
+        ${size !== "sm" && SITE.profile.motto ? `<div class="w-text w-motto">“${esc(SITE.profile.motto)}”</div>` : ""}`;
       return hello;
     },
-    profile: profileWidgetEl,
+    profile: () => profileWidgetEl(false),
     clock() {
       const clock = el("div", "widget widget-clock");
       clock.innerHTML = `<div class="w-date"></div><div class="w-time"></div>`;
@@ -890,21 +1031,137 @@
       setInterval(tick, 20000);
       return clock;
     },
+    projects(size) {
+      const list = (SITE.projects || []).filter((p) => p.featured).slice(0, size === "lg" ? 4 : 3);
+      const card = el("div", "widget widget-projects");
+      card.innerHTML = `<div class="w-title">${esc(t("widgets.projectsTitle"))}</div>` +
+        (list.length
+          ? `<div class="w-mini-list">${list.map((p) => `
+              <button type="button" class="w-mini" data-slug="${esc(p.slug)}">
+                <img src="${esc(p.cover ? url(asset(p.cover)) : "")}" alt="" onerror="this.style.visibility='hidden'">
+                <span class="w-mini-name">${esc(p.title)}</span>
+              </button>`).join("")}</div>`
+          : `<div class="w-text">${esc(t("widgets.projectsEmpty"))}</div>`);
+      $$(".w-mini", card).forEach((b) => b.addEventListener("click", () => {
+        Win.open("safari", { project: b.dataset.slug });
+      }));
+      return card;
+    },
+    posts(size) {
+      const list = (SITE.posts || []).slice(0, size === "lg" ? 4 : 3);
+      const card = el("div", "widget widget-posts");
+      card.innerHTML = `<div class="w-title">${esc(t("widgets.postsTitle"))}</div>` +
+        (list.length
+          ? `<div class="w-mini-list">${list.map((p) => `
+              <button type="button" class="w-mini" data-slug="${esc(p.slug)}">
+                <img src="${esc(p.cover ? url(asset(p.cover)) : "")}" alt="" onerror="this.style.visibility='hidden'">
+                <span class="w-mini-name">${esc(p.title)}<small>${esc((p.date || "").slice(0, 10))}</small></span>
+              </button>`).join("")}</div>`
+          : `<div class="w-text">${esc(t("widgets.postsEmpty"))}</div>`);
+      $$(".w-mini", card).forEach((b) => b.addEventListener("click", () => {
+        Win.open("blog", { post: b.dataset.slug });
+      }));
+      return card;
+    },
+    skills() {
+      const card = el("div", "widget widget-skills");
+      const cats = (SITE.skills || []).slice(0, 3);
+      card.innerHTML = `<div class="w-title">${esc(t("widgets.skillsTitle"))}</div>` +
+        (cats.length
+          ? cats.map((c) => `
+            <div class="w-skill-cat">
+              <div class="w-skill-name">${esc(c.category)}</div>
+              <div class="w-chips">${(c.items || []).slice(0, 5).map((s) => `<span class="w-chip">${esc(s)}</span>`).join("")}</div>
+            </div>`).join("")
+          : `<div class="w-text">${esc(t("widgets.skillsEmpty"))}</div>`);
+      return card;
+    },
+    contact() {
+      const card = el("div", "widget widget-contact");
+      const P = SITE.profile || {};
+      const socials = (SITE.socials || []).slice(0, 4);
+      card.innerHTML = `
+        <div class="w-title">${esc(t("widgets.contactTitle"))}</div>
+        <div class="w-text">${esc(P.availability || t("widgets.contactText"))}</div>
+        <div class="w-actions">
+          ${P.email ? `<button type="button" class="w-act" data-act="mail"><span class="w-act-ic">✉️</span><span dir="ltr">${esc(P.email)}</span></button>` : ""}
+          ${P.phone ? `<button type="button" class="w-act" data-act="phone"><span class="w-act-ic">📞</span><span dir="ltr">${esc(P.phone)}</span></button>` : ""}
+        </div>
+        ${socials.length ? `<div class="w-chips w-socials">${socials.map((s) => `
+          <a class="w-chip w-chip-link" href="${esc(s.href || "#")}" target="_blank" rel="noopener">${esc(s.label || s.id)}</a>`).join("")}</div>` : ""}`;
+      const mailBtn = $('[data-act="mail"]', card);
+      if (mailBtn) mailBtn.addEventListener("click", () => Win.open("mail"));
+      const phoneBtn = $('[data-act="phone"]', card);
+      if (phoneBtn) phoneBtn.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(P.phone); toast(t("toasts.copied")); } catch {}
+      });
+      return card;
+    },
   };
 
   function buildWidgets() {
     const wrap = $("#widgets");
     wrap.innerHTML = "";
-    const used = new Set();
-    WIDGET_LAYOUT.forEach((id) => {
-      const build = WIDGET_BUILDERS[id];
-      if (!build || used.has(id)) return;
-      used.add(id);
-      wrap.appendChild(build());
+    const pos = WIDGETS_POS || { side: "end", valign: "top" };
+    document.body.classList.toggle("widgets-at-start", pos.side === "start");
+    wrap.dataset.valign = pos.valign === "middle" || pos.valign === "bottom" ? pos.valign : "top";
+    WIDGET_LAYOUT.forEach((w) => {
+      const build = WIDGET_BUILDERS[w.type];
+      if (!build) return;
+      const card = build(w.size || "md");
+      card.classList.add("w-" + (w.size || "md"));
+      wrap.appendChild(card);
     });
-    // Never render an empty widget column.
-    if (!wrap.childElementCount) wrap.appendChild(WIDGET_BUILDERS.profile());
+    // Never render an empty widget zone.
+    if (!wrap.childElementCount) {
+      const card = WIDGET_BUILDERS.profile();
+      card.classList.add("w-md");
+      wrap.appendChild(card);
+    }
+    fitWidgets();
   }
+
+  /* Fit engine: the widget zone must NEVER scroll. If the cards do not fit
+     between the menu bar and the dock, we compact the zone first and finally
+     clip the tallest cards per column (with a fade-out) — dock and desktop
+     icons are never pushed around, no matter how many widgets exist. */
+  let fitTimer = null;
+  function fitWidgets() {
+    const wrap = $("#widgets");
+    if (!wrap || !wrap.childElementCount || isMobile()) return;
+    const reset = () => {
+      wrap.classList.remove("wz-compact", "wz-clip");
+      wrap.style.removeProperty("--clip-h");
+      $$(".widget", wrap).forEach((c) => c.classList.remove("is-clipped"));
+    };
+    const overflow = () => wrap.scrollHeight > wrap.clientHeight + 2;
+
+    reset();
+    if (!overflow()) return;
+    wrap.classList.add("wz-compact");
+    if (!overflow()) return;
+
+    // Equal per-column clip height: how many cards share one column?
+    wrap.classList.add("wz-clip");
+    const zoneW = wrap.clientWidth;
+    const gap = parseFloat(getComputedStyle(wrap).columnGap) || 10;
+    const cards = $$(".widget", wrap);
+    const firstW = cards[0].offsetWidth || 220;
+    const perRow = Math.max(1, Math.floor((zoneW + gap) / (firstW + gap)));
+    const rows = Math.ceil(cards.length / perRow);
+    const availH = wrap.clientHeight;
+    const clipH = Math.max(96, Math.floor((availH - (rows - 1) * gap) / rows));
+    wrap.style.setProperty("--clip-h", clipH + "px");
+    cards.forEach((c) => {
+      if (c.scrollHeight > clipH + 4) c.classList.add("is-clipped");
+    });
+  }
+  window.addEventListener("resize", () => {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(fitWidgets, 160);
+  });
+  // Card heights change when cover images finish loading — re-fit then.
+  window.addEventListener("load", fitWidgets);
 
   /* ── Context menu ─────────────────────────────────────────────────── */
   function initContextMenu() {
@@ -950,8 +1207,10 @@
   }
 
   /* ── Mobile home ──────────────────────────────────────────────────── */
-  // iPhone-like home: the profile widget sits on page 1 above the first app
-  // grid; extra apps go to page 2. Users swipe left/right (or tap the dots).
+  // iPhone-like home: a compact profile widget sits on page 1 above the app
+  // grid. Pages hold at most 12 apps (4 cols × 3 rows) so the busiest admin
+  // layout still never overflows the screen — extra apps automatically get
+  // their own page. Users swipe left/right (or tap the dots).
   function buildMobileHome() {
     if (!isMobile()) return;
     if ($(".ios-home-wrap")) return;
@@ -962,26 +1221,36 @@
       item.addEventListener("click", () => openApp(app.id));
       return item;
     };
-    const grid = (ids) => {
-      const g = el("div", "ios-grid");
-      ids.forEach((id) => {
-        const app = APP_BY_ID[id];
-        if (!app || app.sep) return;
-        g.appendChild(mkApp(app));
-      });
-      return g;
+    // Split a flat app list into pages of at most 12 icons.
+    const MAX_PER_PAGE = 12;
+    const chunk = (ids) => {
+      const valid = ids.map((id) => APP_BY_ID[id]).filter((a) => a && !a.sep);
+      const out = [];
+      for (let i = 0; i < valid.length; i += MAX_PER_PAGE) out.push(valid.slice(i, i + MAX_PER_PAGE));
+      return out;
     };
+
+    const pageApps = chunk(MOBILE_HOME);
+    if (!pageApps.length) pageApps.push([]); // never a fully empty home
+    const page2Apps = chunk(MOBILE_HOME2);
 
     const wrap = el("div", "ios-home-wrap");
     const pages = el("div", "ios-pages");
-    const page1 = el("section", "ios-page");
-    page1.appendChild(profileWidgetEl());
-    page1.appendChild(grid(MOBILE_HOME));
-    pages.appendChild(page1);
-    if (MOBILE_HOME2.length) {
-      const page2 = el("section", "ios-page");
-      page2.appendChild(grid(MOBILE_HOME2));
-      pages.appendChild(page2);
+    pageApps.forEach((apps, i) => {
+      const page = el("section", "ios-page");
+      if (i === 0) page.appendChild(profileWidgetEl(true)); // compact card
+      page.appendChild(gridOf(apps));
+      pages.appendChild(page);
+    });
+    page2Apps.forEach((apps) => {
+      const page = el("section", "ios-page");
+      page.appendChild(gridOf(apps));
+      pages.appendChild(page);
+    });
+    function gridOf(apps) {
+      const g = el("div", "ios-grid");
+      apps.forEach((app) => g.appendChild(mkApp(app)));
+      return g;
     }
     wrap.appendChild(pages);
     document.body.appendChild(wrap);
@@ -1086,6 +1355,7 @@
     initLock();
     buildMobileHome();
     MNav.init();
+    Router.init();
 
     document.addEventListener("mp:themechange", () => {
       Wallpaper.apply();

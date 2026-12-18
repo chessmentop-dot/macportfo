@@ -480,28 +480,58 @@ html.dark .dock-dot { background: #c2c2c9; }
   white-space: nowrap;
 }
 
+/* ── Widget zone ─────────────────────────────────────────────────────── */
+/* Cards wrap into a small grid pinned to one side of the desktop. The zone
+   itself never scrolls: the JS fit engine compacts/clips cards instead, so
+   the dock and desktop icons are never pushed around. */
 .widgets {
   position: fixed; z-index: 55;
   top: calc(var(--menubar-h) + 14px);
   bottom: 96px;                      /* keep clear of the dock */
   inset-inline-end: 16px;
-  display: flex; flex-direction: column; gap: 12px;
-  overflow-y: auto; overflow-x: hidden;
+  width: 240px;                      /* 1 column of md cards */
+  max-width: calc(46vw - 24px);      /* never reach the desktop icons */
+  display: flex; flex-wrap: wrap;    /* cards wrap into rows, no clipping */
+  gap: 12px;
+  align-content: flex-start;
+  justify-content: flex-end;
+  overflow: hidden;                  /* no scrolling, ever */
   scrollbar-width: none;
 }
+/* Wide screens: two md columns fit side by side (460px = 220+220+gap). */
+@media (min-width: 1280px) {
+  .widgets { width: 460px; }
+}
 .widgets::-webkit-scrollbar { display: none; }
-/* Narrow desktop widths: slim the widgets so the dock and icons fit. */
-@media (min-width: 768px) and (max-width: 1024px) {
-  .widget { width: 180px; }
-  .widgets { inset-inline-end: 10px; }
+.widgets[data-valign="middle"] { align-content: center; }
+.widgets[data-valign="bottom"] { align-content: flex-end; }
+.widgets.wz-compact { gap: 8px; }
+.widgets.wz-clip { gap: 10px; }
+.widgets.wz-clip > .widget {
+  max-height: var(--clip-h, none);
+  overflow: hidden;
+  position: relative;
 }
-/* Keep the dock out of the widget column on small desktop windows. */
-@media (min-width: 768px) and (max-width: 1180px) {
-  .dock { left: calc((100vw - 252px) / 2); }
-  html[dir="rtl"] .dock { left: calc((100vw + 252px) / 2); }
+/* Clipped cards fade out instead of ending with a hard text cut. */
+.widgets.wz-clip > .widget.is-clipped::after {
+  content: "";
+  position: absolute; inset-inline: 0; bottom: 0; height: 34px;
+  background: linear-gradient(transparent, rgb(22 23 27 / .55));
+  pointer-events: none;
+  border-radius: 0 0 18px 18px;
 }
+html:not(.dark) .widgets.wz-clip > .widget.is-clipped::after {
+  background: linear-gradient(transparent, rgb(255 255 255 / .75));
+}
+
+/* The zone can sit on either side; desktop icons swap sides accordingly. */
+body.widgets-at-start .widgets { inset-inline-end: auto; inset-inline-start: 16px; justify-content: flex-start; }
+body.widgets-at-start .desktop-icons { inset-inline-start: auto; inset-inline-end: 14px; }
+
+/* Card sizes set from the admin panel. */
 .widget {
-  width: 220px;
+  flex: none;
+  width: 220px;                      /* md (default) */
   background: var(--glass);
   backdrop-filter: blur(24px) saturate(1.5);
   -webkit-backdrop-filter: blur(24px) saturate(1.5);
@@ -509,23 +539,71 @@ html.dark .dock-dot { background: #c2c2c9; }
   box-shadow: 0 0 0 .5px var(--glass-line), 0 12px 30px -8px rgb(0 0 0 / .35);
   padding: 14px 16px;
   color: var(--text);
+  overflow: hidden;
 }
-.widget-clock { text-align: center; }
+.widget.w-sm { width: 164px; padding: 12px 14px; }
+.widget.w-lg { width: 300px; }
+.widget.w-sm .w-text { font-size: 11.5px; }
+
+/* Fallback for narrow desktop widths: one slim column. */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .widgets { width: 190px; }
+  .widget, .widget.w-lg { width: 178px; }
+  .widget.w-sm { width: 178px; }
+}
+/* Medium desktops: single md column — shrink lg cards to fit it. */
+@media (min-width: 1025px) and (max-width: 1279px) {
+  .widgets { width: 240px; }
+  .widget.w-lg { width: 226px; }
+}
+/* Keep the dock out of the widget column on small desktop windows. */
+@media (min-width: 768px) and (max-width: 1180px) {
+  .dock { left: calc((100vw - 252px) / 2); }
+  html[dir="rtl"] .dock { left: calc((100vw + 252px) / 2); }
+}
+body.widgets-at-start .dock {
+  left: auto;
+  inset-inline-end: calc((100vw - 252px) / 2);
+}
+
+.widget-clock { text-align: center; width: auto; min-width: 150px; }
+.widget.w-sm.widget-clock { width: auto; min-width: 164px; }
 .widget-clock .w-date { font-size: 12px; color: var(--text-2); margin-bottom: 2px; }
 .widget-clock .w-time { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.widget.w-sm .w-time { font-size: 26px; }
 .widget-hello .w-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
 .widget-hello .w-text { font-size: 12.5px; color: var(--text-2); line-height: 1.7; }
+.widget.wz-compact .w-text, .widgets.wz-compact .w-text { font-size: 11.5px; line-height: 1.6; }
+.widgets.wz-compact .widget { padding: 11px 13px; }
+.w-motto { margin-top: 8px; opacity: .8; }
 
-/* profile card widget (name + welcome + abilities) */
+/* profile card widget (name + role + welcome + abilities) */
 .widget-profile .wp-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.widget-profile .wp-id { min-width: 0; }
 .widget-profile .wp-avatar {
   width: 40px; height: 40px; flex: none; border-radius: 12px;
   background-size: cover; background-position: center;
   display: grid; place-items: center; font-size: 14px; font-weight: 800; color: #fff;
   background-color: rgb(120 120 140 / .35);
 }
-.widget-profile .wp-name { margin: 0; font-size: 14px; font-weight: 800; }
+.widget-profile .wp-name {
+  margin: 0; font-size: 14px; font-weight: 800;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  unicode-bidi: plaintext;
+}
+.widget-profile .wp-role {
+  font-size: 11px; color: var(--text-3); margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.widget-profile .wp-welcome {
+  font-size: 12.5px; color: var(--text-2); line-height: 1.7;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.widget.w-lg .widget-profile .wp-welcome { -webkit-line-clamp: 6; }
 .widget-profile .w-text { font-size: 12.5px; color: var(--text-2); line-height: 1.7; }
+.widget-profile .wp-more {
+  margin-top: 6px; font-size: 11px; color: var(--text-3); font-weight: 600;
+}
 .w-skills { margin: 10px 0 0; padding: 0; list-style: none; }
 .w-skills li {
   position: relative; padding: 3px 0 3px 20px;
@@ -539,6 +617,61 @@ html.dark .dock-dot { background: #c2c2c9; }
 }
 html[dir="rtl"] .w-skills li { padding: 3px 20px 3px 0; }
 html[dir="rtl"] .w-skills li::before { left: auto; right: 2px; transform: rotate(-135deg); }
+.widgets.wz-compact .w-skills li:nth-child(n+4) { display: none; }
+
+/* mini list widgets (projects / posts) */
+.widget-projects .w-title, .widget-posts .w-title,
+.widget-skills .w-title, .widget-contact .w-title {
+  font-size: 13px; font-weight: 700; margin-bottom: 8px;
+}
+.w-mini-list { display: grid; gap: 6px; }
+.w-mini {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; text-align: start;
+  padding: 5px 7px; border-radius: 10px;
+  background: rgb(127 127 133 / .12);
+  transition: background .12s;
+}
+.w-mini:hover { background: var(--accent-soft); }
+.w-mini img { width: 30px; height: 30px; border-radius: 7px; object-fit: cover; flex: none; background: var(--surface-3); }
+.w-mini-name {
+  font-size: 12px; font-weight: 600; line-height: 1.45;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  unicode-bidi: plaintext;
+}
+.w-mini-name small { display: block; font-size: 10px; font-weight: 500; color: var(--text-3); }
+.widget.w-sm .w-mini img { width: 24px; height: 24px; }
+.widget.w-sm .w-mini-name { font-size: 11px; }
+
+/* skills widget */
+.w-skill-cat { margin-bottom: 8px; }
+.w-skill-cat:last-child { margin-bottom: 0; }
+.w-skill-name { font-size: 11px; color: var(--text-3); font-weight: 600; margin-bottom: 4px; }
+.w-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.w-chip {
+  display: inline-flex; align-items: center;
+  padding: 2.5px 9px; border-radius: 12px;
+  font-size: 11px; font-weight: 500;
+  background: rgb(127 127 133 / .14); color: var(--text-2);
+  unicode-bidi: plaintext;
+}
+.widgets.wz-compact .w-skill-cat:nth-child(n+3) { display: none; }
+
+/* contact widget */
+.w-actions { display: grid; gap: 6px; margin-top: 8px; }
+.w-act {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; text-align: start;
+  padding: 7px 9px; border-radius: 10px;
+  background: rgb(127 127 133 / .12);
+  font-size: 12px; font-weight: 600;
+}
+.w-act:hover { background: var(--accent-soft); }
+.w-act-ic { flex: none; }
+.w-act span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-socials { margin-top: 10px; }
+.w-chip-link { color: var(--accent); cursor: pointer; }
+.w-chip-link:hover { background: var(--accent-soft); text-decoration: none; }
 
 /* ── Toasts ──────────────────────────────────────────────────────────── */
 .toast-wrap {

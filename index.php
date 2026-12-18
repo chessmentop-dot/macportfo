@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/app/bootstrap.php';
+require_once __DIR__ . '/app/router.php';
 
 $lang   = current_lang();
 $dir    = lang_dir($lang);
@@ -14,29 +15,63 @@ $site   = Content::siteData($lang);
 $theme  = $set['theme'] === 'light' ? '' : 'dark'; // dark default
 $isDev  = Database::driver() === 'sqlite';
 
+// Front-controller routing: resolve the pretty URL (may 301-redirect unknown
+// or non-canonical paths) and hand the result to the SPA for deep linking.
+$route = route_handle($site['posts'], $lang);
+if ($route) {
+    $site['route'] = ['app' => $route['app'], 'data' => $route['data']];
+}
+// Real base path for JS (deep links must not guess it from the URL).
+$site['base'] = base_url();
+
 $profile = $site['profile'];
-$pageTitle = $profile['name'] . ' — ' . $profile['role'];
+$seo = route_seo($site, $route, $lang);
+// Cache-busting for static assets (bump when css/js change).
+$AV = '5.1';
 ?>
 <!doctype html>
 <html lang="<?= e($lang) ?>" dir="<?= e($dir) ?>" class="<?= e($theme) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title><?= e($pageTitle) ?></title>
-<meta name="description" content="<?= e($profile['headline']) ?>">
+<title><?= e($seo['title']) ?></title>
+<base href="<?= e(url('')) ?>">
+<meta name="description" content="<?= e($seo['description']) ?>">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#16171b">
+<?php if ($route): ?><link rel="canonical" href="<?= e($seo['canonical']) ?>"><?php endif; ?>
+<link rel="alternate" hreflang="fa" href="<?= e($seo['canonical']) ?>?lang=fa">
+<link rel="alternate" hreflang="en" href="<?= e($seo['canonical']) ?>?lang=en">
+<link rel="alternate" hreflang="x-default" href="<?= e($seo['canonical']) ?>">
+<?php $ogLocale = $lang === 'fa' ? 'fa_IR' : 'en_US'; ?>
+<meta property="og:site_name" content="<?= e($profile['name']) ?>">
+<meta property="og:locale" content="<?= $ogLocale ?>">
+<meta property="og:locale:alternate" content="<?= $ogLocale === 'fa_IR' ? 'en_US' : 'fa_IR' ?>">
+<meta property="og:type" content="<?= e($seo['ogType']) ?>">
+<meta property="og:title" content="<?= e($seo['title']) ?>">
+<meta property="og:description" content="<?= e($seo['description']) ?>">
+<meta property="og:url" content="<?= e($seo['canonical']) ?>">
+<?php if ($seo['ogImage'] !== ''): ?><meta property="og:image" content="<?= e($seo['ogImage']) ?>"><?php endif; ?>
+<?php if ($seo['published'] !== ''): ?><meta property="article:published_time" content="<?= e(str_replace(' ', 'T', $seo['published'])) ?>"><?php endif; ?>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="<?= e($seo['title']) ?>">
+<meta name="twitter:description" content="<?= e($seo['description']) ?>">
+<?php if ($seo['ogImage'] !== ''): ?><meta name="twitter:image" content="<?= e($seo['ogImage']) ?>"><?php endif; ?>
+<?php foreach ($seo['jsonld'] as $ld): ?>
+<script type="application/ld+json"><?= jembed($ld) ?></script>
+<?php endforeach; ?>
 <?php $favIcon = $site['customIcons']['favicon'] ?? null; ?>
 <?php if ($favIcon): ?>
-<link rel="icon" type="<?= str_ends_with($favIcon['src'], '.svg') ? 'image/svg+xml' : 'image/png' ?>" href="<?= e($favIcon['src']) ?>?v=<?= (int)$favIcon['v'] ?>">
-<link rel="apple-touch-icon" href="<?= e($favIcon['apple'] ?? (!str_ends_with($favIcon['src'], '.svg') ? $favIcon['src'] : 'assets/img/apps/finder.png')) ?>">
+<link rel="icon" type="<?= str_ends_with($favIcon['src'], '.svg') ? 'image/svg+xml' : 'image/png' ?>" href="<?= e(url($favIcon['src'])) ?>?v=<?= (int)$favIcon['v'] ?>">
+<link rel="apple-touch-icon" href="<?= e(url($favIcon['apple'] ?? (!str_ends_with($favIcon['src'], '.svg') ? $favIcon['src'] : 'assets/img/apps/finder.png'))) ?>">
 <?php else: ?>
-<link rel="icon" type="image/png" href="assets/img/apps/finder.png">
-<link rel="apple-touch-icon" href="assets/img/apps/finder.png">
+<link rel="icon" type="image/png" href="<?= e(url('assets/img/apps/finder.png')) ?>">
+<link rel="apple-touch-icon" href="<?= e(url('assets/img/apps/finder.png')) ?>">
 <?php endif; ?>
-<link rel="preload" href="assets/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/Vazirmatn-Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/desktop.css">
-<link rel="stylesheet" href="assets/css/apps.css">
+<link rel="preload" href="<?= e(url('assets/fonts/Vazirmatn-Regular.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="<?= e(url('assets/fonts/Vazirmatn-Bold.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="<?= e(url('assets/css/desktop.css')) ?>?v=<?= $AV ?>">
+<link rel="stylesheet" href="<?= e(url('assets/css/apps.css')) ?>?v=<?= $AV ?>">
 </head>
 <body data-theme-default="<?= e($set['theme']) ?>" data-wallpaper-default="<?= e($set['wallpaper']) ?>">
 
@@ -150,10 +185,10 @@ $pageTitle = $profile['name'] . ' — ' . $profile['role'];
 <!-- All content (single source of truth for JS) -->
 <script id="site-data" type="application/json"><?= jembed($site) ?></script>
 
-<script src="assets/js/i18n.js"></script>
-<script src="assets/js/desktop.js"></script>
-<script src="assets/js/apps.js"></script>
-<script src="assets/js/terminal.js"></script>
-<script src="assets/js/boot.js"></script>
+<script src="<?= e(url('assets/js/i18n.js')) ?>?v=<?= $AV ?>"></script>
+<script src="<?= e(url('assets/js/desktop.js')) ?>?v=<?= $AV ?>"></script>
+<script src="<?= e(url('assets/js/apps.js')) ?>?v=<?= $AV ?>"></script>
+<script src="<?= e(url('assets/js/terminal.js')) ?>?v=<?= $AV ?>"></script>
+<script src="<?= e(url('assets/js/boot.js')) ?>?v=<?= $AV ?>"></script>
 </body>
 </html>

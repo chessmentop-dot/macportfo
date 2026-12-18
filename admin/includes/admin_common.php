@@ -55,7 +55,7 @@ function admin_page_key(string $script): string
         'posts' => 'posts', 'post_edit' => 'posts', 'photos' => 'photos',
         'music' => 'music', 'messages' => 'messages', 'settings' => 'settings',
         'import_export' => 'io', 'stats' => 'stats',
-        'apps' => 'apps', 'files' => 'files', 'icons' => 'icons',
+        'apps' => 'apps', 'files' => 'files', 'icons' => 'icons', 'widgets' => 'widgets',
     ];
     $base = strtolower(pathinfo($script, PATHINFO_FILENAME));
     return $map[$base] ?? '';
@@ -89,6 +89,7 @@ function admin_head(string $title, string $active = ''): void
         ['music', 'موسیقی'],
         ['files', 'فایل‌ها و پوشه‌ها'],
         ['apps', 'برنامه‌ها و داک'],
+        ['widgets', 'مدیریت ویجت‌ها'],
         ['icons', 'آیکن برنامه‌ها'],
         ['messages', 'پیام‌ها'],
         ['stats', 'آمار بازدید'],
@@ -104,7 +105,7 @@ function admin_head(string $title, string $active = ''): void
 <meta name="robots" content="noindex, nofollow">
 <title><?= e($title) ?> — پنل مدیریت</title>
 <link rel="icon" type="image/png" href="../assets/img/apps/settings.png">
-<link rel="stylesheet" href="assets/admin.css">
+<link rel="stylesheet" href="assets/admin.css?v=5.0">
 </head>
 <body>
 <div class="layout">
@@ -141,8 +142,8 @@ function admin_foot(): void
     ?>
   </main>
 </div>
-<script src="assets/admin.js"></script>
-<script src="assets/img-editor.js"></script>
+<script src="assets/admin.js?v=5.0"></script>
+<script src="assets/img-editor.js?v=5.0"></script>
 </body>
 </html>
     <?php

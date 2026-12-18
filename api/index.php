@@ -24,6 +24,41 @@ if (!is_array($data)) {
 $action = (string)($data['action'] ?? '');
 
 /* ── Contact form ─────────────────────────────────────────────────────── */
+/**
+ * Best-effort e-mail notification to the site owner. NEVER throws and NEVER
+ * blocks the response: the message is already stored in the admin inbox
+ * (database) before this runs, so even with no working mail configuration
+ * on the host the message still reaches the admin panel.
+ */
+function notify_admin_message(array $msg): void
+{
+    try {
+        $to = trim((string)settings('notify_email', ''));
+        if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            return; // not configured → inbox-only (still fully functional)
+        }
+        $name = (string)settings('profile_name_fa', '');
+        $subject = '[Portfolio] ' . ($msg['subject'] !== '' ? $msg['subject'] : 'New contact message');
+        $body = "New message from the portfolio contact form\n"
+            . "=========================================\n"
+            . "Name:    {$msg['name']}\n"
+            . "Email:   {$msg['email']}\n"
+            . "Subject: {$msg['subject']}\n"
+            . "Time:    " . date('Y-m-d H:i:s') . "\n\n"
+            . $msg['message'] . "\n\n"
+            . "--\nInbox: " . url('admin/messages') . "\n";
+        $from = (string)settings('profile_email', '');
+        $headers = 'From: ' . ($from !== '' && filter_var($from, FILTER_VALIDATE_EMAIL) ? $from : $to) . "\r\n"
+            . 'Reply-To: ' . $msg['email'] . "\r\n"
+            . 'Content-Type: text/plain; charset=utf-8' . "\r\n"
+            . 'X-Mailer: macportfo';
+        // @ suppression + catch: a broken sendmail/SMTP must not surface as an error
+        @mail($to, $subject, $body, $headers);
+    } catch (Throwable $e) {
+        error_log('notify_admin_message (non-fatal): ' . $e->getMessage());
+    }
+}
+
 if ($action === 'contact') {
     $name    = trim((string)($data['name'] ?? ''));
     $email   = trim((string)($data['email'] ?? ''));
@@ -42,6 +77,12 @@ if ($action === 'contact') {
 
     // very light rate limit: same IP → max 5 messages/hour
     $ip = client_ip();
+    $msg = [
+        'name'    => $name,
+        'email'   => $email,
+        'subject' => $subject ?: '',
+        'message' => $message,
+    ];
     try {
         $recent = (int)Database::value(
             "SELECT COUNT(*) FROM messages WHERE ip = ? AND created_at > ?",
@@ -54,12 +95,16 @@ if ($action === 'contact') {
             "INSERT INTO messages (name, email, subject, body, is_read, ip, created_at) VALUES (?,?,?,?,0,?,?)",
             [$name, $email, $subject ?: '', $message, $ip, date('Y-m-d H:i:s')]
         );
+        // Stored = delivered to the admin inbox. E-mail is a bonus copy that
+        // can never break this flow (see notify_admin_message above).
+        notify_admin_message($msg);
     } catch (Throwable $e) {
+        // DB unavailable → last-resort e-mail copy so the message is not lost.
+        notify_admin_message($msg);
         error_log('contact failed: ' . $e->getMessage());
         json_out(['ok' => false, 'error' => 'server error'], 500);
     }
 
-    // No email is sent — the message lives in the admin panel inbox only.
     json_out(['ok' => true]);
 }
 

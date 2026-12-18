@@ -8,7 +8,9 @@
  *   mhome     → mobile home screen, page 1 (profile widget + apps)
  *   mhome2    → mobile home screen, page 2 (reached by swiping)
  *   mdock     → the dock of the mobile home screen
- *   widgets   → order of the desktop widget column (hello/profile/clock)
+ *
+ * (Desktop widgets moved to their own page: admin/widgets — add/remove,
+ * per-card size and zone position live there.)
  *
  * The admin edits everything in the browser (reorder, drag between sections,
  * add, remove) and saves ALL sections with one click; the page keeps its
@@ -40,11 +42,6 @@ const SPECIAL_LABELS = [
     'projects' => 'پوشه پروژه‌ها',
     'readme'   => 'فایل راهنما (Readme)',
 ];
-const WIDGET_LABELS = [
-    'hello'   => 'ویجت خوش‌آمدگویی',
-    'profile' => 'ویجت پروفایل',
-    'clock'   => 'ویجت ساعت و تاریخ',
-];
 
 const SECTIONS = [
     'dock'    => [
@@ -62,26 +59,20 @@ const SECTIONS = [
     'mhome'   => [
         'key' => 'layout_mobile_home', 'title' => 'خانهٔ موبایل — صفحهٔ ۱', 'icon' => '📱',
         'default' => \Schema::DEFAULT_MOBILE_HOME,
-        'hint' => 'صفحهٔ اول گوشی: بالای آن ویجت پروفایل و زیر آن این برنامه‌ها نمایش داده می‌شود (۴ ستون).',
+        'hint' => 'صفحهٔ اول گوشی: بالای آن ویجت پروفایل و زیر آن این برنامه‌ها نمایش داده می‌شود (۴ ستون). بیش از ۱۲ برنامه بگذارید؟ برنامه‌های اضافه خودکار به صفحهٔ بعدی می‌روند.',
         'items' => ['apps' => APP_LABELS],
     ],
     'mhome2'  => [
-        'key' => 'layout_mobile_home2', 'title' => 'خانهٔ موبایل — صفحهٔ ۲', 'icon' => '➡️',
+        'key' => 'layout_mobile_home2', 'title' => 'خانهٔ موبایل — ادامه', 'icon' => '➡️',
         'default' => \Schema::DEFAULT_MOBILE_HOME2,
-        'hint' => 'صفحهٔ دوم گوشی؛ کاربر با کشیدن صفحه به چپ/راست به آن می‌رود. اگر این بخش خالی باشد صفحهٔ دوم ساخته نمی‌شود.',
+        'hint' => 'صفحه‌های بعدی گوشی؛ کاربر با کشیدن صفحه به چپ/راست به آن‌ها می‌رود. این بخش هم در هر صفحه بیش از ۱۲ برنامه را خودکار صفحه‌بندی می‌کند.',
         'items' => ['apps' => APP_LABELS],
     ],
     'mdock'   => [
         'key' => 'layout_mobile_dock', 'title' => 'داک موبایل', 'icon' => '⚓',
         'default' => \Schema::DEFAULT_MOBILE_DOCK,
-        'hint' => 'نوار شیشه‌ای پایین صفحهٔ گوشی؛ در هر دو صفحه ثابت است.',
+        'hint' => 'نوار شیشه‌ای پایین صفحهٔ گوشی؛ در همهٔ صفحه‌ها ثابت است.',
         'items' => ['apps' => APP_LABELS],
-    ],
-    'widgets' => [
-        'key' => 'layout_widgets', 'title' => 'ترتیب ویجت‌های دسکتاپ', 'icon' => '🧩',
-        'default' => \Schema::DEFAULT_WIDGETS,
-        'hint' => 'ترتیب نمایش ویجت‌ها در ستون کنار دسکتاپ؛ با جابه‌جایی ردیف‌ها جای ویجت‌ها را عوض کنید. ویجت پروفایل در حالت موبایل همیشه بالای صفحهٔ اول نمایش داده می‌شود.',
-        'items' => ['apps' => WIDGET_LABELS],
     ],
 ];
 
@@ -147,7 +138,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'mhome'   => \Schema::DEFAULT_MOBILE_HOME,
             'mhome2'  => \Schema::DEFAULT_MOBILE_HOME2,
             'mdock'   => \Schema::DEFAULT_MOBILE_DOCK,
-            'widgets' => \Schema::DEFAULT_WIDGETS,
         ];
         foreach (SECTIONS as $sid => $cfg) {
             setting_set($cfg['key'], json_encode($defaults[$sid], JSON_UNESCAPED_UNICODE));
@@ -213,7 +203,7 @@ $editorData = [
   <ul style="line-height:2.2; color:var(--text-2)">
     <li>برنامه‌های «لینک» (GitHub و تلگرام) در تب جدید باز می‌شوند؛ بقیه به‌صورت پنجره داخل دسکتاپ باز می‌شوند.</li>
     <li>یک برنامه می‌تواند هم‌زمان در داک، روی دسکتاپ و در خانهٔ موبایل باشد؛ ولی داخل یک بخش تکراری نمی‌شود.</li>
-    <li>ترتیب ویجت‌های دسکتاپ از بخش «ترتیب ویجت‌های دسکتاپ» تنظیم می‌شود؛ حذف یک ویجت یعنی در ستون کنار دسکتاپ نمایش داده نشود.</li>
+    <li>ویجت‌های دسکتاپ صفحهٔ خودشان را دارند: <a href="widgets"><strong>«مدیریت ویجت‌ها»</strong></a> — افزودن، حذف، اندازهٔ هر کارت و جای ستون ویجت‌ها آن‌جا تنظیم می‌شود.</li>
     <li>چیدمان موبایل مستقل از دسکتاپ است؛ اگر صفحهٔ ۱ یا داک موبایل را خالی بگذارید، چیدمان پیش‌فرض نمایش داده می‌شود.</li>
   </ul>
 </div>

@@ -18,7 +18,7 @@
     "posts": "posts", "post_edit": "posts", "photos": "photos",
     "music": "music", "messages": "messages", "settings": "settings",
     "import_export": "io", "stats": "stats",
-    "apps": "apps", "files": "files", "icons": "icons"
+    "apps": "apps", "files": "files", "icons": "icons", "widgets": "widgets"
   };
 
   function mainEl() { return document.querySelector("main.main"); }

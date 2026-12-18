@@ -35,6 +35,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('settings');
     }
 
+    if ($act === 'notify') {
+        $email = trim((string)($_POST['notify_email'] ?? ''));
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            admin_flash('ایمیل واردشده معتبر نیست؛ ذخیره نشد.', 'err');
+        } else {
+            setting_set('notify_email', $email);
+            admin_flash($email !== '' ? 'ایمیل اعلان ذخیره شد.' : 'اعلان ایمیلی خاموش شد (پیام‌ها فقط در صندوق پنل ذخیره می‌شوند).');
+        }
+        redirect('settings');
+    }
+
     if ($act === 'password') {
         $cur = (string)$_POST['current'];
         $new = (string)$_POST['new'];
@@ -114,13 +125,23 @@ admin_head('تنظیمات سایت', 'settings');
   <button class="btn primary" type="submit">ذخیره متن‌های دسکتاپ</button>
 </form>
 
-<div class="card">
-  <h2>پیام‌های فرم تماس</h2>
-  <p class="muted" style="margin:-6px 0 0">
-    پیام‌هایی که بازدیدکننده‌ها از فرم تماس می‌فرستند بدون ارسال ایمیل، مستقیم در بخش
-    <a href="messages"><strong>«پیام‌ها»</strong></a> پنل ذخیره و نمایش داده می‌شوند؛ همان‌جا می‌توانید بخوانید، علامت‌گذاری کنید یا حذفشان کنید.
+<form method="post" class="card">
+  <?= csrf_field() ?>
+  <input type="hidden" name="act" value="notify">
+  <h2>دریافت پیام‌های فرم تماس</h2>
+  <p class="muted" style="margin:-6px 0 14px">
+    هر پیامی که بازدیدکننده‌ها می‌فرستند <b>همیشه و بدون نیاز به هیچ تنظیمی</b> در بخش
+    <a href="messages"><strong>«پیام‌ها»</strong></a> پنل ذخیره می‌شود — حتی اگر سرور اصلاً توانایی ارسال ایمیل نداشته باشد.
+    اگر دوست دارید در کنار آن یک <b>ایمیل اطلاع‌رسانی</b> هم دریافت کنید، آدرس ایمیلتان را بگذارید؛ اگر ارسال ایمیل روی هاست به هر دلیلی نشد،
+    پیام همچنان در صندوق پنل هست و چیزی گم نمی‌شود.
   </p>
-</div>
+  <div class="grid2">
+    <div class="field"><label>ایمیل اطلاع‌رسانی پیام جدید (اختیاری)</label>
+      <input type="email" name="notify_email" dir="ltr" value="<?= e(settings('notify_email', '')) ?>" placeholder="you@example.com">
+    </div>
+  </div>
+  <button class="btn primary" type="submit">ذخیره</button>
+</form>
 
 <form method="post" class="card">
   <?= csrf_field() ?>

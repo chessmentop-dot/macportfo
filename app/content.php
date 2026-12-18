@@ -8,9 +8,12 @@ final class Content
 {
     private const WALLPAPERS = [
         ['id' => 'sonoma',  'name_fa' => 'سونوما',  'name_en' => 'Sonoma',  'light' => 'assets/img/wallpapers/sonoma-light.svg',  'dark' => 'assets/img/wallpapers/sonoma-dark.svg'],
+        ['id' => 'sequoia', 'name_fa' => 'سکویا',   'name_en' => 'Sequoia', 'light' => 'assets/img/wallpapers/sequoia-light.svg', 'dark' => 'assets/img/wallpapers/sequoia-dark.svg'],
         ['id' => 'ventura', 'name_fa' => 'ونتورا',   'name_en' => 'Ventura', 'light' => 'assets/img/wallpapers/ventura-light.svg', 'dark' => 'assets/img/wallpapers/ventura-dark.svg'],
+        ['id' => 'monterey','name_fa' => 'مونتری',   'name_en' => 'Monterey','light' => 'assets/img/wallpapers/monterey-light.svg','dark' => 'assets/img/wallpapers/monterey-dark.svg'],
         ['id' => 'aurora',  'name_fa' => 'شفق',      'name_en' => 'Aurora',  'light' => 'assets/img/wallpapers/aurora-light.svg',  'dark' => 'assets/img/wallpapers/aurora-dark.svg'],
         ['id' => 'sunset',  'name_fa' => 'غروب',     'name_en' => 'Sunset',  'light' => 'assets/img/wallpapers/sunset-light.svg',  'dark' => 'assets/img/wallpapers/sunset-dark.svg'],
+        ['id' => 'graphite','name_fa' => 'گرافیت',   'name_en' => 'Graphite','light' => 'assets/img/wallpapers/graphite-light.svg','dark' => 'assets/img/wallpapers/graphite-dark.svg'],
     ];
 
     public static function wallpapers(): array

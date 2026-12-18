@@ -66,7 +66,7 @@ admin_head('آیکن برنامه‌ها', 'icons');
         <form method="post" enctype="multipart/form-data">
           <?= csrf_field() ?>
           <input type="hidden" name="slot" value="<?= e($slot) ?>">
-          <input type="file" name="file" accept=".png,.jpg,.jpeg,.webp,.gif,.svg,image/*" required>
+          <input type="file" name="file" accept=".png,.jpg,.jpeg,.webp,.gif,.svg,image/*" required data-imgedit data-imgedit-preset="icon">
           <div class="hint">۵۱۲×۵۱۲ · PNG/JPG/WebP/GIF/SVG — تبدیل خودکار</div>
           <div class="toolbar-row" style="gap:6px">
             <button class="btn small primary" name="act" value="upload">آپلود</button>

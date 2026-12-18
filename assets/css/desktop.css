@@ -149,6 +149,14 @@ input[type="email"], input[type="tel"], input[type="url"] {
   background-size: cover; background-position: center;
   transition: background-image .3s ease, transform 6s ease;
 }
+/* Pixel-level dither layer: the SVG grain scales with the wallpaper, this
+   140×140 tile repeats in device pixels at every screen size, breaking the
+   last 8-bit gradient bands on large monitors (invisible at ~2%). */
+.wallpaper::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: url("../img/grain.png");
+  opacity: .5;
+}
 
 /* ── Menu bar ────────────────────────────────────────────────────────── */
 /* Performance: the bar is a fixed full-width strip; a heavy backdrop blur

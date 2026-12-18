@@ -143,7 +143,7 @@ function admin_foot(): void
   </main>
 </div>
 <script src="assets/admin.js?v=5.0"></script>
-<script src="assets/img-editor.js?v=5.0"></script>
+<script src="assets/img-editor.js?v=5.1"></script>
 </body>
 </html>
     <?php

@@ -13,7 +13,14 @@
 
 :root {
   --menubar-h: 30px;
+  /* Dock layout tokens — the ONLY knobs that position/size the dock.
+     --dock-space is the vertical strip reserved above the dock: the widget
+     zone and desktop icons always end here, so no widget can ever push the
+     dock around or collide with it (exactly how macOS does it). */
   --dock-space: 96px;
+  --dock-bottom: 8px;
+  --dock-icon: 46px;   /* Dock.fit() shrinks this var when many apps must fit */
+  --dock-gap: 6px;
   --radius-win: 12px;
 
   --font-sans: "Vazirmatn", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
@@ -72,7 +79,12 @@ html.dark {
 }
 
 * { box-sizing: border-box; }
-html, body { height: 100%; }
+/* ── Stage contract ─────────────────────────────────────────────────────
+   The whole UI is a fixed, exactly-viewport-sized stage (like a real OS
+   desktop): it NEVER scrolls or rubber-bands, no matter how many windows,
+   widgets or dock apps exist. Everything is absolutely positioned inside
+   the stage; only app window CONTENTS scroll, inside their own panes. */
+html, body { height: 100%; overscroll-behavior: none; }
 body {
   margin: 0;
   font-family: var(--font-sans);
@@ -269,13 +281,28 @@ html:not(.dark) .cc-ic::after {
 .cc-thumb.active { border-color: var(--accent); }
 
 /* ── Dock ────────────────────────────────────────────────────────────── */
+/* POSITION CONTRACT: the dock is ALWAYS pinned to the bottom-center of the
+   viewport, exactly like macOS. Nothing may ever move it — not the widget
+   side, not the screen size, not the number of widgets or dock apps:
+   - the widget zone and desktop icons reserve the strip above the dock
+     (--dock-space) instead, and the dock floats above everything (z-index);
+   - if too many apps must fit, Dock.fit() shrinks --dock-icon / --dock-gap
+     (macOS-style proportional shrink) instead of moving or wrapping;
+   - only as a last resort does the strip scroll INSIDE itself (.dock-overflow). */
 .dock {
   position: fixed; z-index: 800;
-  bottom: 8px; left: 50%; transform: translateX(-50%);
-  max-width: calc(100vw - 24px);
+  bottom: var(--dock-bottom); left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 16px);
 }
+.dock.dock-overflow { overflow-x: auto; scrollbar-width: none; }
+.dock.dock-overflow::-webkit-scrollbar { display: none; }
+/* Measurement mode: tooltips are absolutely-positioned and must not pollute
+   the scroll-width math Dock.fit() relies on. */
+.dock.dock-measuring .dock-tooltip { display: none; }
 .dock-container {
-  display: flex; align-items: flex-end; gap: 6px;
+  display: flex; align-items: flex-end; gap: var(--dock-gap);
+  max-width: 100%;                   /* never spill past the dock box */
   padding: 7px 9px;
   background: var(--glass);
   backdrop-filter: blur(24px) saturate(1.7);
@@ -286,7 +313,7 @@ html:not(.dark) .cc-ic::after {
 html.dark .dock-container { box-shadow: 0 0 0 .5px rgb(255 255 255 / .12), 0 18px 44px -10px rgb(0 0 0 / .6); }
 .dock-item { position: relative; flex: none; display: grid; place-items: center; }
 .dock-icon {
-  width: 46px; height: 46px;
+  width: var(--dock-icon); height: var(--dock-icon);
   transition: transform .16s cubic-bezier(.2,.8,.3,1.2);
   will-change: transform;
   transform-origin: 50% 100%;
@@ -296,7 +323,7 @@ html.dark .dock-container { box-shadow: 0 0 0 .5px rgb(255 255 255 / .12), 0 18p
   filter: drop-shadow(0 4px 8px rgb(0 0 0 / .25));
   -webkit-user-drag: none; user-drag: none;
 }
-.dock-sep { width: 1px; height: 40px; background: var(--line-strong); margin-inline: 3px; flex: none; }
+.dock-sep { width: 1px; height: calc(var(--dock-icon) * .87); background: var(--line-strong); margin-inline: 3px; flex: none; }
 .dock-dot {
   position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%);
   width: 4px; height: 4px; border-radius: 50%;
@@ -462,7 +489,7 @@ html.dark .dock-dot { background: #c2c2c9; }
 .desktop-icons {
   position: fixed; z-index: 60;
   top: calc(var(--menubar-h) + 14px);
-  bottom: 96px;                      /* keep clear of the dock */
+  bottom: var(--dock-space);         /* keep clear of the dock */
   inset-inline-start: 14px;
   max-width: calc(50vw - 20px);      /* never reach the widget column */
   display: grid;
@@ -495,7 +522,7 @@ html.dark .dock-dot { background: #c2c2c9; }
 .widgets {
   position: fixed; z-index: 55;
   top: calc(var(--menubar-h) + 14px);
-  bottom: 96px;                      /* keep clear of the dock */
+  bottom: var(--dock-space);         /* keep clear of the dock */
   inset-inline-end: 16px;
   width: 240px;                      /* 1 column of md cards */
   max-width: calc(46vw - 24px);      /* never reach the desktop icons */
@@ -528,6 +555,9 @@ html.dark .dock-dot { background: #c2c2c9; }
   pointer-events: none;
   border-radius: 0 0 18px 18px;
 }
+/* Last-resort fit: cards that have no room at all are not shown (macOS does
+   the same — it never lets widgets spill, scroll or cover the dock). */
+.widgets.wz-clip > .widget.wz-hide { display: none; }
 html:not(.dark) .widgets.wz-clip > .widget.is-clipped::after {
   background: linear-gradient(transparent, rgb(255 255 255 / .75));
 }
@@ -564,15 +594,8 @@ body.widgets-at-start .desktop-icons { inset-inline-start: auto; inset-inline-en
   .widgets { width: 240px; }
   .widget.w-lg { width: 226px; }
 }
-/* Keep the dock out of the widget column on small desktop windows. */
-@media (min-width: 768px) and (max-width: 1180px) {
-  .dock { left: calc((100vw - 252px) / 2); }
-  html[dir="rtl"] .dock { left: calc((100vw + 252px) / 2); }
-}
-body.widgets-at-start .dock {
-  left: auto;
-  inset-inline-end: calc((100vw - 252px) / 2);
-}
+/* NOTE: the dock is never shifted sideways for widgets (see POSITION CONTRACT
+   above) — the zones below simply end at --dock-space above the dock. */
 
 .widget-clock { text-align: center; width: auto; min-width: 150px; }
 .widget.w-sm.widget-clock { width: auto; min-width: 164px; }

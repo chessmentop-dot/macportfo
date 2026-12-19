@@ -645,6 +645,41 @@
         this.el.appendChild(li);
       });
       this.bindMagnify();
+      this.fit();
+    },
+
+    /* Fit engine — POSITION CONTRACT (see .dock in desktop.css): the dock
+       never moves, wraps or overflows the viewport, no matter how many apps
+       the admin adds. Like macOS, the icons shrink proportionally until the
+       strip fits; only in an extreme case does it scroll inside itself.
+       Pure math on layout boxes, so hover magnification (transform-only)
+       never fights it. */
+    fit() {
+      const ul = this.el;
+      const nav = ul.closest(".dock");
+      if (!nav || isMobile()) return;
+      ul.style.removeProperty("--dock-icon");
+      ul.style.removeProperty("--dock-gap");
+      nav.classList.remove("dock-overflow");
+      nav.classList.add("dock-measuring");   // tooltips pollute scrollWidth
+      const max = Math.max(240, window.innerWidth - 16); // matches .dock max-width
+      if (ul.scrollWidth <= max) {
+        nav.classList.remove("dock-measuring");
+        return;
+      }
+      let lo = 0.42, hi = 1;                             // shrink floor: 42% (≈19px icons)
+      const set = (s) => {
+        ul.style.setProperty("--dock-icon", (46 * s).toFixed(1) + "px");
+        ul.style.setProperty("--dock-gap", (6 * s).toFixed(1) + "px");
+      };
+      while (hi - lo > 0.02) {                           // binary search the largest fitting scale
+        const mid = (lo + hi) / 2;
+        set(mid);
+        if (ul.scrollWidth <= max) lo = mid; else hi = mid;
+      }
+      set(lo);
+      nav.classList.remove("dock-measuring");
+      if (ul.scrollWidth > max + 1) nav.classList.add("dock-overflow");
     },
 
     bindMagnify() {
@@ -1121,18 +1156,20 @@
     fitWidgets();
   }
 
-  /* Fit engine: the widget zone must NEVER scroll. If the cards do not fit
-     between the menu bar and the dock, we compact the zone first and finally
-     clip the tallest cards per column (with a fade-out) — dock and desktop
-     icons are never pushed around, no matter how many widgets exist. */
-  let fitTimer = null;
+  /* Fit engine: the widget zone must NEVER scroll or spill into the dock.
+     If the cards do not fit between the menu bar and the dock, we compact
+     the zone first, then clip the tallest cards per column (with a fade-out)
+     and — only when even a clipped minimum cannot fit (many widgets on a
+     short screen) — hide the cards at the end of the list, like macOS which
+     simply does not show widgets that have no room. The zone is bottom-
+     anchored, so the dock and desktop icons are never pushed around. */
   function fitWidgets() {
     const wrap = $("#widgets");
     if (!wrap || !wrap.childElementCount || isMobile()) return;
     const reset = () => {
       wrap.classList.remove("wz-compact", "wz-clip");
       wrap.style.removeProperty("--clip-h");
-      $$(".widget", wrap).forEach((c) => c.classList.remove("is-clipped"));
+      $$(".widget", wrap).forEach((c) => c.classList.remove("is-clipped", "wz-hide"));
     };
     const overflow = () => wrap.scrollHeight > wrap.clientHeight + 2;
 
@@ -1143,25 +1180,53 @@
 
     // Equal per-column clip height: how many cards share one column?
     wrap.classList.add("wz-clip");
-    const zoneW = wrap.clientWidth;
-    const gap = parseFloat(getComputedStyle(wrap).columnGap) || 10;
     const cards = $$(".widget", wrap);
-    const firstW = cards[0].offsetWidth || 220;
-    const perRow = Math.max(1, Math.floor((zoneW + gap) / (firstW + gap)));
-    const rows = Math.ceil(cards.length / perRow);
-    const availH = wrap.clientHeight;
-    const clipH = Math.max(96, Math.floor((availH - (rows - 1) * gap) / rows));
-    wrap.style.setProperty("--clip-h", clipH + "px");
-    cards.forEach((c) => {
-      if (c.scrollHeight > clipH + 4) c.classList.add("is-clipped");
-    });
+    const fitClip = () => {
+      const zoneW = wrap.clientWidth;
+      const gap = parseFloat(getComputedStyle(wrap).columnGap) || 10;
+      const visible = cards.filter((c) => !c.classList.contains("wz-hide"));
+      if (!visible.length) return;
+      const firstW = visible[0].offsetWidth || 220;
+      const perRow = Math.max(1, Math.floor((zoneW + gap) / (firstW + gap)));
+      const rows = Math.ceil(visible.length / perRow);
+      const availH = wrap.clientHeight;
+      const clipH = Math.max(96, Math.floor((availH - (rows - 1) * gap) / rows));
+      wrap.style.setProperty("--clip-h", clipH + "px");
+      visible.forEach((c) => {
+        if (c.scrollHeight > clipH + 4) c.classList.add("is-clipped");
+        else c.classList.remove("is-clipped");
+      });
+    };
+    fitClip();
+    // Last resort: even the 96px clip floor cannot fit every row — drop
+    // whole cards from the end until the zone fits (no scroll, no overlap).
+    let guard = cards.length + 1;
+    while (overflow() && guard-- > 0) {
+      const visible = cards.filter((c) => !c.classList.contains("wz-hide"));
+      if (visible.length <= 1) break;      // never hide the only card
+      visible[visible.length - 1].classList.add("wz-hide");
+      fitClip();
+    }
+  }
+  /* Re-fit everything the viewport affects: widget zone, dock scale and the
+     mobile home grid. Debounced — layout is pure CSS + box math, so this is
+     cheap and keeps every zone inside the stage on any screen size. */
+  let fitTimer = null, dockFitTimer = null, homeFitTimer = null;
+  function fitAll() {
+    fitWidgets();
+    Dock.fit();
+    fitMobileHome();
   }
   window.addEventListener("resize", () => {
     clearTimeout(fitTimer);
+    clearTimeout(dockFitTimer);
+    clearTimeout(homeFitTimer);
     fitTimer = setTimeout(fitWidgets, 160);
+    dockFitTimer = setTimeout(() => Dock.fit(), 120);
+    homeFitTimer = setTimeout(fitMobileHome, 120);
   });
   // Card heights change when cover images finish loading — re-fit then.
-  window.addEventListener("load", fitWidgets);
+  window.addEventListener("load", fitAll);
 
   /* ── Context menu ─────────────────────────────────────────────────── */
   function initContextMenu() {
@@ -1340,6 +1405,60 @@
       dock.appendChild(btn);
     });
     document.body.appendChild(dock);
+
+    fitMobileHome();
+  }
+
+  /* Mobile fit engine — the home screen NEVER scrolls vertically (real iOS
+     behavior). Each page holds a fixed-height widget + a scalable app grid:
+     measure both once at scale 1, then solve the exact scale s per page from
+       fixed + s * (grid + page gaps) <= available
+     and apply the smallest s (floor 0.5) via the --ios-scale var. Only in an
+     extreme case does a single page scroll internally (.ios-scroll). Short
+     landscape screens hide the widget in CSS (like real iOS). */
+  function fitMobileHome() {
+    const wrap = $(".ios-home-wrap");
+    if (!wrap || !isMobile()) return;
+    const pages = $$(".ios-page", wrap);
+    const apply = (v) => wrap.style.setProperty("--ios-scale", v.toFixed(3));
+    apply(1);
+    // Pass 1 — analytic estimate per page: fixed widget + scalable grid/gaps.
+    let scale = 1;
+    const denoms = pages.map((p) => {
+      const cs = getComputedStyle(p);
+      const avail = p.clientHeight - (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom));
+      const kids = [...p.children];
+      if (!kids.length) return 0;
+      const gapBase = parseFloat(cs.rowGap) || 0;
+      const fixed = kids.filter((k) => !k.classList.contains("ios-grid"))
+        .reduce((a, k) => a + k.offsetHeight, 0);
+      const flexible = kids.filter((k) => k.classList.contains("ios-grid"))
+        .reduce((a, k) => a + k.offsetHeight, 0);
+      const denom = flexible + gapBase * (kids.length - 1);
+      if (denom > 0) {
+        const s = (avail - fixed) / denom;    // exact fit for THIS page
+        if (s < scale) scale = Math.max(0.5, s);
+      }
+      return denom;
+    });
+    apply(scale);
+    // Pass 2 — residual correction: inner gaps and font rounding are not
+    // perfectly linear, so shrink by the measured leftover until it fits.
+    for (let i = 0; i < 3; i++) {
+      let worst = 0;
+      pages.forEach((p) => {
+        const over = p.scrollHeight - p.clientHeight;
+        if (over > worst) worst = over;
+      });
+      if (worst <= 0) break;
+      const denom = Math.max(200, ...denoms);
+      scale = Math.max(0.5, scale - (worst + 2) / denom);
+      apply(scale);
+    }
+    // Extreme fallback: mark pages that still overflow (harmless when none).
+    requestAnimationFrame(() => {
+      pages.forEach((p) => p.classList.toggle("ios-scroll", p.scrollHeight > p.clientHeight + 2));
+    });
   }
 
   /* ── Boot ─────────────────────────────────────────────────────────── */

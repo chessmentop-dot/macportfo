@@ -575,21 +575,29 @@ html.dark .contact-card .c-avail { color: #4cd964; }
   .menubar-left .mb-appname { display: none; }
   .mb-batt { display: none; }
 
-  .dock { bottom: 6px; }
-  .dock-container { gap: 10px; padding: 9px 13px; }
-  .dock-icon { width: 42px; height: 42px; }
-
+  /* The mac-style dock is hidden on phones; the iOS dock below is used. */
   .desktop-icons, .widgets { display: none !important; }
   .dock { display: none !important; }
 
   /* Paged home: compact profile widget + first app grid on page 1, the rest
      on the next pages; swipe left/right like a real phone. Pages hold at
-     most 12 apps, so nothing ever overflows into a broken long column. */
+     most 12 apps, so nothing ever overflows into a broken long column.
+     STAGE CONTRACT (like a real iPhone): the home screen never scrolls
+     vertically — touch-action is locked to horizontal-only gestures and
+     pages clip; if content would not fit (many apps + tall widget on a
+     short screen) fitMobileHome() scales the grid down instead. */
   .ios-home-wrap {
+    --ios-scale: 1;
+    --ios-icon: calc(54px * var(--ios-scale));
+    --ios-label: calc(11px * var(--ios-scale));
+    --ios-label-max: calc(74px * var(--ios-scale));
+    --ios-rowgap: calc(18px * var(--ios-scale));
+    --ios-colgap: calc(8px * var(--ios-scale));
+    --ios-pagegap: calc(14px * var(--ios-scale));
     position: fixed; inset: 0; z-index: 500;
     padding: calc(var(--menubar-h) + 10px) 0 110px;
     overflow: hidden;
-    touch-action: pan-y;
+    touch-action: none;                /* no page pan/rubber-band, ever */
     -webkit-user-select: none; user-select: none;
   }
   .ios-pages {
@@ -600,12 +608,15 @@ html.dark .contact-card .c-avail { color: #4cd964; }
   .ios-page {
     flex: 0 0 100%; min-width: 100%;
     padding: 6px 16px 10px;
-    overflow-y: auto; overflow-x: hidden;
+    overflow: hidden;                  /* no vertical scroll, like iOS */
     scrollbar-width: none;
     display: flex; flex-direction: column;
     align-items: stretch;
-    gap: 14px;
+    gap: var(--ios-pagegap);
   }
+  /* Last resort only (extreme settings): allow that single page to scroll
+     internally — still never the page/screen itself. */
+  .ios-page.ios-scroll { overflow-y: auto; touch-action: pan-y; }
   .ios-page::-webkit-scrollbar { display: none; }
   .ios-page .widget {
     width: 100%; max-width: 100%;
@@ -618,17 +629,17 @@ html.dark .contact-card .c-avail { color: #4cd964; }
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     grid-auto-rows: max-content;
-    gap: 18px 8px;
+    gap: var(--ios-rowgap) var(--ios-colgap);
     align-content: start;
     margin-inline: auto;
     width: 100%;
     max-width: 420px;
   }
   .ios-app { display: grid; justify-items: center; gap: 6px; min-width: 0; }
-  .ios-app img, .ios-app svg { width: 54px; height: 54px; filter: drop-shadow(0 5px 10px rgb(0 0 0 / .3)); }
+  .ios-app img, .ios-app svg { width: var(--ios-icon); height: var(--ios-icon); filter: drop-shadow(0 5px 10px rgb(0 0 0 / .3)); }
   .ios-app span {
-    font-size: 11px; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .7);
-    max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--ios-label); color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .7);
+    max-width: var(--ios-label-max); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   /* Compact profile widget for the phone home screen. */
   .widget-mobile .wp-top { gap: 9px; margin-bottom: 6px; }
@@ -711,12 +722,16 @@ html.dark .contact-card .c-avail { color: #4cd964; }
   .toast-wrap { width: calc(100vw - 24px); }
 }
 
-/* Very small phones: keep the 4-column grid, just tighter. */
+/* Very small phones: keep the 4-column grid, just tighter. Sizes stay on the
+   --ios-scale vars so the JS fit engine always stays in charge. */
 @media (max-width: 389px) {
   .ios-page { padding: 6px 12px 10px; }
-  .ios-grid { gap: 14px 6px; }
-  .ios-app img, .ios-app svg { width: 48px; height: 48px; }
-  .ios-app span { font-size: 10px; max-width: 66px; }
+  .ios-home-wrap { --ios-rowgap: calc(14px * var(--ios-scale)); --ios-colgap: calc(6px * var(--ios-scale)); }
+}
+/* Short landscape phones (real iOS shows no widgets there): drop the home
+   widget so the app grid always fits without any scrolling. */
+@media (max-width: 767px) and (max-height: 480px) {
+  .ios-page .widget { display: none; }
 }
 
 @media (min-width: 768px) {

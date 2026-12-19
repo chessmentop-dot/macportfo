@@ -26,8 +26,15 @@ $site['base'] = base_url();
 
 $profile = $site['profile'];
 $seo = route_seo($site, $route, $lang);
-// Cache-busting for static assets (bump when css/js change).
-$AV = '5.1';
+// Cache-busting for static assets: version = each file's modification time,
+// so every deploy of a css/js file changes its URL automatically — no manual
+// bumping, and partial uploads / browser caches can never serve stale assets.
+// Falls back to $AV when the file is unreadable.
+$AV = '5.2';
+function av(string $path): string {
+    $mtime = @filemtime(__DIR__ . '/' . $path);
+    return $mtime ? (string)$mtime : $GLOBALS['AV'];
+}
 ?>
 <!doctype html>
 <html lang="<?= e($lang) ?>" dir="<?= e($dir) ?>" class="<?= e($theme) ?>">
@@ -70,8 +77,8 @@ $AV = '5.1';
 <?php endif; ?>
 <link rel="preload" href="<?= e(url('assets/fonts/Vazirmatn-Regular.woff2')) ?>" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="<?= e(url('assets/fonts/Vazirmatn-Bold.woff2')) ?>" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="<?= e(url('assets/css/desktop.css')) ?>?v=<?= $AV ?>">
-<link rel="stylesheet" href="<?= e(url('assets/css/apps.css')) ?>?v=<?= $AV ?>">
+<link rel="stylesheet" href="<?= e(url('assets/css/desktop.css')) ?>?v=<?= av('assets/css/desktop.css') ?>">
+<link rel="stylesheet" href="<?= e(url('assets/css/apps.css')) ?>?v=<?= av('assets/css/apps.css') ?>">
 </head>
 <body data-theme-default="<?= e($set['theme']) ?>" data-wallpaper-default="<?= e($set['wallpaper']) ?>">
 
@@ -185,10 +192,10 @@ $AV = '5.1';
 <!-- All content (single source of truth for JS) -->
 <script id="site-data" type="application/json"><?= jembed($site) ?></script>
 
-<script src="<?= e(url('assets/js/i18n.js')) ?>?v=<?= $AV ?>"></script>
-<script src="<?= e(url('assets/js/desktop.js')) ?>?v=<?= $AV ?>"></script>
-<script src="<?= e(url('assets/js/apps.js')) ?>?v=<?= $AV ?>"></script>
-<script src="<?= e(url('assets/js/terminal.js')) ?>?v=<?= $AV ?>"></script>
-<script src="<?= e(url('assets/js/boot.js')) ?>?v=<?= $AV ?>"></script>
+<script src="<?= e(url('assets/js/i18n.js')) ?>?v=<?= av('assets/js/i18n.js') ?>"></script>
+<script src="<?= e(url('assets/js/desktop.js')) ?>?v=<?= av('assets/js/desktop.js') ?>"></script>
+<script src="<?= e(url('assets/js/apps.js')) ?>?v=<?= av('assets/js/apps.js') ?>"></script>
+<script src="<?= e(url('assets/js/terminal.js')) ?>?v=<?= av('assets/js/terminal.js') ?>"></script>
+<script src="<?= e(url('assets/js/boot.js')) ?>?v=<?= av('assets/js/boot.js') ?>"></script>
 </body>
 </html>
